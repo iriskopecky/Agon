@@ -5,8 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "css:build": "sass --no-source-map src/main/stylesheets:src/main/resources/static/css",
-    "css:watch": "sass --watch --no-source-map src/main/stylesheets:src/main/resources/static/css"
+    "css:build": "sass --no-source-map AgonServer/src/main/stylesheets:AgonServer/src/main/resources/static/css",
+    "css:watch": "sass --watch --no-source-map AgonServer/src/main/stylesheets:AgonServer/src/main/resources/static/css"
   },
   "repository": {
     "type": "git",

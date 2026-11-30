@@ -17,7 +17,17 @@
 <th:block th:replace="~{fragments/mainHeader :: bodyBlock}"></th:block>
 
 <div id="view-content" class="frostedLayer appContent">
-
+    <div id="teras-top-label">
+        <img src="https://placehold.co/400" id="teras-thumbnail">
+        <div id="teras-name">
+            <h2 th:text="${teras.getName()}"></h2>
+            <p th:text="${teras.getOwner().getUsername()}"></p>
+        </div>
+    </div>
+    <div id="teras-metadata">
+        <p th:text="${teras.getDescription()}"></p>
+        <p>Created on&nbsp;<strong th:text="${#temporals.format(teras.getCreationDate(), 'MMM d, yyyy', 'UTC')}"></strong></p>
+    </div>
 </div>
 
 </body>

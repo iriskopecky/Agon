@@ -55,7 +55,7 @@ em {
   font-style: italic;
 }
 
-input, textarea {
+input, textarea, select {
   color-scheme: dark;
   font-family: "Open Sans", sans-serif;
   font-optical-sizing: auto;
@@ -69,12 +69,12 @@ input, textarea {
   padding: 0.5em;
   transition: border 0.25s;
 }
-input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, textarea:-webkit-autofill:hover, textarea:-webkit-autofill:focus {
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, textarea:-webkit-autofill:hover, textarea:-webkit-autofill:focus, select:-webkit-autofill, select:-webkit-autofill:hover, select:-webkit-autofill:focus {
   -webkit-background-clip: text;
   -webkit-text-fill-color: #f0f9f9;
   caret-color: #f0f9f9;
 }
-input:autofill, textarea:autofill {
+input:autofill, textarea:autofill, select:autofill {
   background-color: transparent;
   filter: none;
 }
@@ -83,6 +83,19 @@ input:focus-visible, textarea:focus-visible {
   border: 1px solid rgba(223, 0, 0, 0.5);
   outline: none;
   box-shadow: none;
+}
+
+select {
+  cursor: pointer;
+  color-scheme: dark;
+}
+select:focus-visible {
+  border-color: rgba(223, 0, 0, 0.5);
+  outline: none;
+}
+select option {
+  background-color: transparent;
+  color: #f0f9f9;
 }
 
 h1 {
@@ -200,4 +213,40 @@ button:hover, button:focus, button:active {
 
 ::-webkit-scrollbar-button {
   display: none;
+}
+
+#view-content {
+  display: flex;
+  flex-flow: column;
+  align-items: center;
+  justify-content: start;
+  gap: 1em;
+}
+#view-content #teras-top-label {
+  width: 80%;
+  display: flex;
+  flex-flow: row;
+  align-items: center;
+  justify-content: start;
+  gap: 1em;
+  margin-top: 5vh;
+}
+#view-content #teras-top-label #teras-thumbnail {
+  width: 15vh;
+  height: 15vh;
+}
+#view-content #teras-top-label #teras-name {
+  display: flex;
+  flex-flow: column;
+  align-items: start;
+  justify-content: center;
+  gap: 0.25em;
+}
+#view-content #teras-metadata {
+  display: flex;
+  flex-flow: column;
+  align-items: start;
+  justify-content: start;
+  gap: 0.25em;
+  width: 80%;
 }

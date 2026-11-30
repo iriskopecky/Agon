@@ -198,6 +198,10 @@ public class GameBoard {
 
             return board.getGamePos(getCoords().getX() + xOffset, getCoords().getY() + yOffset);
         }
+
+        public boolean equals(Position other) {
+            return this.getCoords().getX() == other.getCoords().getX() && this.getCoords().getY() == other.getCoords().getY();
+        }
     }
 }
 

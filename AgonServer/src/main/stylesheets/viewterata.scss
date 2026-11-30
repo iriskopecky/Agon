@@ -1,1 +1,39 @@
 @use 'constants' as vars;
+
+#view-content {
+  display: flex;
+  flex-flow: column;
+  align-items: center;
+  justify-content: start;
+  gap: 1em;
+
+  #teras-top-label {
+    width: 80%;
+    display: flex;
+    flex-flow: row;
+    align-items: center;
+    justify-content: start;
+    gap: 1em;
+    margin-top: 5vh;
+    #teras-thumbnail {
+      width: 15vh;
+      height: 15vh;
+    }
+    #teras-name {
+      display: flex;
+      flex-flow: column;
+      align-items: start;
+      justify-content: center;
+      gap: 0.25em;
+    }
+  }
+
+  #teras-metadata {
+    display: flex;
+    flex-flow: column;
+    align-items: start;
+    justify-content: start;
+    gap: 0.25em;
+    width: 80%;
+  }
+}

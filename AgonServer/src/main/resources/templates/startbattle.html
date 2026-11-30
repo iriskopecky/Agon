@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <th:block th:replace="~{fragments/headCommon :: sharedHead}"></th:block>
+    <script defer src="/js/backgroundAnim.js"></script>
+    <script defer src="/js/startBattle.js"></script>
+    <link rel="stylesheet" th:href="@{/css/backgroundAnim.css}">
+    <link rel="stylesheet" th:href="@{/css/startbattle.css}">
+    <th:block th:replace="~{fragments/mainHeader :: headScript}"></th:block>
+    <th:block th:replace="~{fragments/appnav :: headScript}"></th:block>
+</head>
+
+
+<body>
+
+<th:block th:replace="~{fragments/backgroundAnim :: bodyBlock}"></th:block>
+<th:block th:replace="~{fragments/appnav :: bodyBlock}"></th:block>
+<th:block th:replace="~{fragments/mainHeader :: bodyBlock}"></th:block>
+
+<form id="start-battle-content" class="frostedLayer appContent" method="post">
+    <div id="competitor-selection-menu">
+        <div id="competitor-selection-menu-label">
+            <button onclick="addCompetitor()" type="button">
+                <i class="fa-solid fa-circle-plus"></i>
+            </button>
+            <h4>Competitors</h4>
+        </div>
+        <div id="selection-wrapper">
+            <div class="competitor-selector-container">
+                <select class="competitor-selector">
+                    <option th:each="teras:${terata}" th:text="${teras.getName()}" th:data-terasid="${teras.getId()}"></option>
+                </select>
+                <input type="number" placeholder="#" required>
+                <button class="competitor-remover">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        </div>
+        <button type="submit">Start Battle</button>
+    </div>
+    <div id="battle-config-menu">
+        <div id="board-config" class="config-section">
+            <h6>Board Config</h6>
+            <div class="board-config-label-pair label-pair">
+                <label for="board-width-input">Width</label>
+                <input type="number" placeholder="#" id="board-width-input" value="10" required>
+            </div>
+            <div class="board-config-label-pair label-pair">
+                <label for="board-height-input">Height</label>
+                <input type="number" placeholder="#" id="board-height-input" value="10" required>
+            </div>
+        </div>
+        <div id="random-config" class="config-section">
+            <h6>Randomizer Config</h6>
+            <div class="random-config-label-pair label-pair">
+                <label for="random-seed-input">Randomizer Seed</label>
+                <input type="number" placeholder="#" id="random-seed-input" value="50" required>
+            </div>
+        </div>
+        <div id="combat-config" class="config-section">
+            <h6>Combat Config</h6>
+            <div class="combat-config-label-pair label-pair">
+                <label for="attack-crit-input">Critical Hit Damage Multiplier</label>
+                <input type="number" step="0.01" placeholder="#" id="attack-crit-input" value="1.5" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="defense-crit-input">Critical Defense Damage Multiplier</label>
+                <input type="number" step="0.01" placeholder="#" id="defense-crit-input" value="0.5" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="base-regen-input">Base Regen</label>
+                <input type="number" placeholder="#" id="base-regen-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="base-melee-input">Base Melee Damage</label>
+                <input type="number" placeholder="#" id="base-melee-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="base-range-input">Base Melee Range</label>
+                <input type="number" placeholder="#" id="base-range-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="starting-health-input">Starting Health</label>
+                <input type="number" placeholder="#" id="starting-health-input" value="3" required>
+            </div>
+        </div>
+        <div id="view-config" class="config-section">
+            <h6>Scan Config</h6>
+            <div class="view-config-label-pair label-pair">
+                <label for="base-view-input">Base View Distance</label>
+                <input type="number" placeholder="#" id="base-view-input" value="2" required>
+            </div>
+            <div class="view-config-label-pair label-pair">
+                <label for="expanded-duration-view-input">Expanded View Duration</label>
+                <input type="number" placeholder="#" id="expanded-duration-view-input" value="4" required>
+            </div>
+            <div class="view-config-label-pair label-pair">
+                <label for="expanded-boost-view-input">Expanded View Boost</label>
+                <input type="number" placeholder="#" id="expanded-boost-view-input" value="2" required>
+            </div>
+        </div>
+        <div id="portents-config" class="config-section">
+            <h6>Portents Config</h6>
+            <div class="portents-config-label-pair label-pair">
+                <label for="starting-portents-input">Starting Portents</label>
+                <input type="number" placeholder="#" id="starting-portents-input" value="0" required>
+            </div>
+            <div class="portents-config-label-pair label-pair">
+                <label for="global-portents-input">Global Portents Per Tick</label>
+                <input type="number" placeholder="#" id="global-portents-input" value="5" required>
+            </div>
+            <div class="portents-config-label-pair label-pair">
+                <label for="generator-tick-portents-input">Generator Portents Per Tick</label>
+                <input type="number" placeholder="#" id="generator-tick-portents-input" value="5" required>
+            </div>
+            <div class="portents-config-label-pair label-pair">
+                <label for="generator-radius-input">Portent Generator Radius</label>
+                <input type="number" placeholder="#" id="generator-radius-input" value="2" required>
+            </div>
+            <div class="portents-config-label-pair label-pair">
+                <label for="generator-lifetime-input">Portent Generator Lifetime</label>
+                <input type="number" placeholder="#" id="generator-lifetime-input" value="50" required>
+            </div>
+        </div>
+    </div>
+</form>
+
+</body>
+</html>

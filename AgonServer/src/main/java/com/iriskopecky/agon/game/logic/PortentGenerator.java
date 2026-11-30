@@ -48,10 +48,23 @@ public class PortentGenerator {
      * @param portents The number of portents to randomly assign.
      * @param seededRandom The random number generator to use.
      */
-    public void generatePortents(ArrayList<GameBoard.Position> generatorTerritory, int portents, Random seededRandom) {
+    public void generatePortents(ArrayList<GameBoard.Position> generatorTerritory, int portents, Random seededRandom, ArrayList<Battle.PortentsChangedPosition> changes) {
         for (int i = 0; i < portents; i++) {
             int index = seededRandom.nextInt(generatorTerritory.size());
-            generatorTerritory.get(index).addPortent();
+            GameBoard.Position toAdd = generatorTerritory.get(index);
+            toAdd.addPortent();
+
+            //check if this position has been visited before
+            boolean found = false;
+            for (Battle.PortentsChangedPosition change : changes) {
+                if (change.pos.equals(toAdd)) {
+                    change.after++;
+                    found = true;
+                }
+            }
+            if (!found) {
+                changes.add(new Battle.PortentsChangedPosition(toAdd, toAdd.getPortents() - 1, toAdd.getPortents()));
+            }
         }
     }
 }

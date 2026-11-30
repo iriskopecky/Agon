@@ -16,10 +16,12 @@ public class Teras {
     private Account owner;
     private boolean publicFacing;
     private String name;
+    @Column(columnDefinition = "TEXT")
     private String description;
     private Instant creationDate;
     private String fileKey;
     private String fileName;
+    private String iconUrl;
 
     public Teras(Account owner, String name, String description, boolean publicFacing, String fileKey, String fileName) {
         this.owner = owner;
@@ -29,6 +31,7 @@ public class Teras {
         this.creationDate = Instant.now();
         this.fileKey = fileKey;
         this.fileName = fileName;
+        this.iconUrl = "/terasicons/defaulticon.svg";
     }
 
     public Teras() {}
@@ -78,6 +81,12 @@ public class Teras {
     }
 
     public String getFileName() {return fileName;}
+
+    public String getIconUrl() {return iconUrl;}
+
+    public void setIconUrl(String iconUrl) {
+        this.iconUrl = iconUrl;
+    }
 
     public static class TerasCreationComparator implements Comparator<Teras> {
         @Override

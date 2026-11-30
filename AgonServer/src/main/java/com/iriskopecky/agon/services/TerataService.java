@@ -62,14 +62,17 @@ public class TerataService {
     public Path validateAndCompileSource(MultipartFile input) {
         //ensure the file exists
         if (input == null || input.isEmpty()) {
+            System.out.println("File input is null");
             return null;
         }
         //ensure the file is of appropriate size
         if (input.getSize() > MAX_SIZE) {
+            System.out.println("File input is too large.");
             return null;
         }
         //ensure the file is of appropriate name
         if (input.getOriginalFilename() == null || !input.getOriginalFilename().matches(JAVA_FILE_REGEX)) {
+            System.out.println("File input dose not conform to a java file.");
             return null;
         }
 
@@ -127,7 +130,7 @@ public class TerataService {
 
         //get the file key
         String fileKey = terasDir.getFileName().toString();
-        String fileName = source.getOriginalFilename().split(".")[0];
+        String fileName = source.getOriginalFilename().substring(0, source.getOriginalFilename().length() - 5);
 
         //create the teras
         Teras teras = new Teras(owner, name, description, isPublic, fileKey, fileName);

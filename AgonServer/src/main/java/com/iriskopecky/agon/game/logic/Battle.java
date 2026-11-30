@@ -1,9 +1,12 @@
 package com.iriskopecky.agon.game.logic;
 
 import com.iriskopecky.agon.data.Teras;
+import com.iriskopecky.agon.game.Colors;
 import com.iriskopecky.util.Pair;
 
+import java.awt.*;
 import java.util.*;
+import java.util.List;
 
 import static com.iriskopecky.util.ActionPair.SecondaryAction.*;
 import static com.iriskopecky.util.ActionPair.PrimaryAction.*;
@@ -22,6 +25,7 @@ public class Battle {
     private PortentGenerator generator = null;
     private ArrayList<GameBoard.Position> generatorTerritory = null;
     private Map<Long, TerasGlobalData> globalData;
+    private ArrayList<PortentsChangedPosition> portentsChanged;
 
     /**
      * Initialize the board to be ready for a fight.
@@ -33,15 +37,22 @@ public class Battle {
         this.seededRandom = new Random(config.gameSeed());
         generateTeras(bridges);
         spawnPortentGenerator(false);
+        distributePortents();
+    }
+
+    /**
+     * Check if the battle has ended or not.
+     * @return True if an end condition has been met, false otherwise.
+     */
+    public boolean checkEndConditions() {
+        //TODO replace with something better
+        return false;
     }
 
     /**
      * Run one game tick.
      */
     public void tick() {
-        //distribute resources onto the map
-        distributePortents();
-
         //pass sight info
         generateSightLines();
 
@@ -87,20 +98,37 @@ public class Battle {
 
         //notify of updated state (ie globaldata, portents, etc)
         notifyState();
+
+        //distribute resources onto the map
+        distributePortents();
     }
 
     /**
      * Distribute portents onto the game map uniformly and then extra at hotspots.
      */
     private void distributePortents() {
+        ArrayList<PortentsChangedPosition> changes = new ArrayList<>();
         //spawn portents uniformly across the entire board
         for (int i = 0; i < config.generalPortentsPerTick(); i++) {
             Position pos = board.getRandomPos(seededRandom);
             pos.addPortent();
+            //check if this position has been visited before
+            boolean found = false;
+            for (PortentsChangedPosition change : changes) {
+                if (change.pos.equals(pos)) {
+                    change.after++;
+                    found = true;
+                }
+            }
+            if (!found) {
+                changes.add(new PortentsChangedPosition(pos, pos.getPortents() - 1, pos.getPortents()));
+            }
         }
 
         //spawn portents at the generator
-        generator.generatePortents(generatorTerritory, config.generatedPortentsPerTick(), seededRandom);
+        generator.generatePortents(generatorTerritory, config.generatedPortentsPerTick(), seededRandom, changes);
+
+        portentsChanged = changes;
     }
 
     /**
@@ -333,6 +361,7 @@ public class Battle {
      */
     private void generateTeras(ArrayList<RunnerBridge> bridges) {
         players = new ArrayList<>();
+        HashMap<Integer, BattleReplay.TerataTeam> teams = new HashMap<>();
         //for every teras type, generate serverTeras
         for (int terasIndex = 0; terasIndex < config.competitors().size(); terasIndex++) {
             Teras templateTeras = config.competitors().get(terasIndex);
@@ -356,7 +385,8 @@ public class Battle {
         globalData = new HashMap<>();
         //prep the global data map
         for (Teras teras : config.competitors()) {
-            globalData.put(teras.getId(), new TerasGlobalData(config.startingPortents()));
+            //TODO randomize colors
+            globalData.put(teras.getId(), new TerasGlobalData(config.startingPortents(), teras.getIconUrl(), Colors.BLUE));
         }
     }
 
@@ -398,6 +428,54 @@ public class Battle {
     }
 
     /**
+     * Build the initial state of the board for replay.
+     */
+    public BattleReplay.InitialState buildInitialState() {
+        //get portents at the position.
+        ArrayList<BattleReplay.InitialState.InitialPortents> initialPortents = new ArrayList<>();
+        for (PortentsChangedPosition change : portentsChanged) {
+            initialPortents.add(new BattleReplay.InitialState.InitialPortents(change.pos.getCoords().getX(),
+                    change.pos.getCoords().getY(), change.after));
+        }
+
+        //get initial terata
+        ArrayList<BattleReplay.FreshTeras> freshTeras = new ArrayList<>();
+        for (ServerTeras teras : players) {
+            //TODO note that using template id as the team id locks us in to no battles between the same Teras. Change if we want different.
+            freshTeras.add(new BattleReplay.FreshTeras(teras.getTemplateId(), teras.getCurrentHealth(),
+                    teras.getPos().getX(), teras.getPos().getY()));
+        }
+
+        //get generators
+        ArrayList<BattleReplay.GeneratorTile> initialGenerators = new ArrayList<>();
+        for (Position pos : generatorTerritory) {
+            initialGenerators.add(new BattleReplay.GeneratorTile(pos.getCoords().getX(), pos.getCoords().getY()));
+        }
+
+        return new BattleReplay.InitialState(initialPortents, freshTeras, initialGenerators);
+    }
+
+    /**
+     * Build the changes between this tick and last.
+     */
+    public BattleReplay.TickChanges buildTickUpdates() {
+        return null;
+    }
+
+    /**
+     * Build a view of the initial teams.
+     */
+    public Map<Long, BattleReplay.TerataTeam> buildInitialTeams() {
+        HashMap<Long, BattleReplay.TerataTeam> output = new HashMap<>();
+        for (Map.Entry<Long, TerasGlobalData> data : globalData.entrySet()) {
+            BattleReplay.TerataTeam team = new BattleReplay.TerataTeam(data.getValue().portents,
+                    data.getValue().imageUrl, data.getValue().color);
+            output.put(data.getKey(), team);
+        }
+        return output;
+    }
+
+    /**
      * Convenience for passing all of this data through as the return of one method.
      */
     record ActionWrapper(
@@ -418,4 +496,16 @@ public class Battle {
             Set<ServerTeras> killed,
             List<PendingFightResult> results
     ) {}
+
+    static class PortentsChangedPosition {
+        public Position pos;
+        public int before;
+        public int after;
+
+        public PortentsChangedPosition(Position pos, int before, int after) {
+            this.pos = pos;
+            this.before = before;
+            this.after = after;
+        }
+    }
 }

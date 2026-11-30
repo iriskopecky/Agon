@@ -60,7 +60,7 @@ em {
   font-family: 'Open Sans', sans-serif;
   font-style: italic;
 }
-input, textarea {
+input, textarea, select {
   color-scheme: dark;
   font-family: 'Open Sans', sans-serif;
   font-optical-sizing: auto;
@@ -90,6 +90,51 @@ input:focus-visible, textarea:focus-visible {
   outline: none;
   box-shadow: none;
 }
+select {
+  cursor: pointer;
+  color-scheme: dark;
+
+  &:focus-visible {
+    border-color: rgba($accent, 0.5);
+    outline: none;
+  }
+
+  option {
+    background-color: transparent;
+    color: $secondary;
+  }
+}
+//@supports (appearance: base-select) { //doesn't work on firefox, assess these upgrades later. But let's be real select doesn't allow search we have to build a custom one.
+//  select,
+//  ::picker(select) {
+//    appearance: base-select;
+//  }
+//
+//  ::picker(select) {
+//    background: #101b2d;
+//    border: 1px solid rgba($accent, 0.5);
+//    border-radius: 0.8em;
+//    padding: 0.25em;
+//    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+//  }
+//
+//  select option {
+//    background: transparent;
+//    color: $secondary;
+//    padding: 0.6em 0.8em;
+//    border-radius: 0.5em;
+//    cursor: pointer;
+//
+//    &:hover,
+//    &:focus {
+//      background: rgba($accent, 0.15);
+//    }
+//
+//    &:checked {
+//      background: rgba($accent, 0.3);
+//    }
+//  }
+//}
 
 h1 {
   font-family: 'Open Sans', sans-serif;

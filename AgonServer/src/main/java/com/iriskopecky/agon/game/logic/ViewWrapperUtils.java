@@ -22,8 +22,10 @@ public class ViewWrapperUtils {
         Scan.BoardView[][] boardView = new Scan.BoardView[size][size];
         //for each position in the scan, generate the view
         for (int xAdjust = -1 * teras.getCurrentViewDist(), x = 0; xAdjust <= teras.getCurrentViewDist(); xAdjust++, x++) {
+            if (x >= size) continue;
             int posX = teras.getPos().getX() + xAdjust;
             for (int yAdjust = -1 * teras.getCurrentViewDist(), y = 0; yAdjust <= teras.getCurrentViewDist(); yAdjust++, y++) {
+                if (y >= size) continue;
                 int posY = teras.getPos().getY() + yAdjust;
                 GameBoard.Position pos = board.getGamePos(posX, posY);
                 //make the boardView
