@@ -12,11 +12,15 @@ let camera = {
 }
 let boardWidth;
 let boardHeight;
+let tickSpeed = 1;
+let paused = true;
 
 //retrieve the battle
 let battleData = null;
+let tickChanges = null;
 let lastDrawnTick = 0;
 let currentTick = 0;
+let numTicks = 0;
 let currentFrame = null;
 let terasIcons;
 
@@ -28,6 +32,7 @@ async function start() {
     if (battleData == null) {
         console.log("Failed to retrieve battle from the server. Rendering errors will follow.");
     }
+
     await buildIcons();
 
     resizeCanvas();
@@ -38,6 +43,9 @@ async function start() {
 
     //render the board.
     drawCurrentFrame();
+
+    //start ticking
+    setTimeout(tick, 1000/tickSpeed);
 }
 
 window.addEventListener('resize', () => {
@@ -45,6 +53,147 @@ window.addEventListener('resize', () => {
     centerCamera();
     drawCurrentFrame();
 });
+document.getElementById("ticks-per-second").addEventListener("change", (e) => {
+    let proposedSpeed = e.target.valueAsNumber;
+    tickSpeed = (Number.isFinite(proposedSpeed) && proposedSpeed > 0) ? proposedSpeed : 1;
+});
+
+function pause() {
+    paused = true;
+    document.getElementById("pause-button").style.display = "none";
+    document.getElementById("play-button").style.display = "block";
+}
+
+function play() {
+    paused = false;
+    document.getElementById("pause-button").style.display = "block";
+    document.getElementById("play-button").style.display = "none";
+}
+
+function tick() {
+    if (!paused) {
+        tickForward();
+    }
+
+    setTimeout(tick, 1000/tickSpeed);
+}
+
+/**
+ * Move forward one tick
+ */
+function tickForward() {
+    //if at the end, do nothing
+    if (currentTick >= numTicks - 1) {
+        return;
+    }
+
+    let prevTick = currentTick;
+    currentTick++;
+    let change = tickChanges[currentTick - 1]; //get the change from prev tick to current tick
+    applyTickChange(true, change);
+
+    //redraw everything
+    drawCurrentFrame();
+}
+
+/**
+ * Move back one tick
+ */
+function tickReverse() {
+    //if at the beginning, do nothing
+    if (currentTick === 0) {
+        return;
+    }
+
+    let prevTick = currentTick;
+    currentTick--;
+    let change = tickChanges[prevTick - 1]; //get the change from prev tick to current tick
+    applyTickChange(false, change);
+
+    //redraw everything
+    drawCurrentFrame();
+}
+
+/**
+ * Apply a single tick of change to the current frame.
+ * @param forward Whether we are going forward or backward in time.
+ * @param change The change to apply
+ */
+function applyTickChange(forward, change) {
+    //handle portents
+    for (const portentChange of change.portentChanges) {
+        let found = false;
+        for (const existingPortentTile of currentFrame.portents) {
+            if (existingPortentTile.x === portentChange.x && existingPortentTile.y === portentChange.y) {
+                if (forward) { //if going forward in time
+                    existingPortentTile.portents = portentChange.after;
+                } else { //if going backward in time
+                    existingPortentTile.portents = portentChange.before;
+                }
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) { //if not found, then we must be going forward so just use the after
+            currentFrame.portents.push({
+                x: portentChange.x,
+                y: portentChange.y,
+                portents: portentChange.after
+            })
+        }
+    }
+
+    //handle generator change
+    if (change.generatorsMoved) {
+        if (forward) { //if going forward in time
+            currentFrame.generators = change.generators;
+        } else { //if going backward in time
+            currentFrame.generators = change.prevGenerators;
+        }
+    }
+
+    //handle team changes
+    for (const teamChange of change.teamChanges) {
+        const team = currentFrame.teamMap[teamChange.teamId];
+        if (forward) { //if going forward in time
+            team.portents = teamChange.afterPortents;
+        } else { //if going backward in time
+            team.portents = teamChange.beforePortents;
+        }
+    }
+
+    //handle teras updates
+    for (const terasChange of change.terasChanges) {
+        for (const teras of currentFrame.terata) {
+            if (terasChange.uuid === teras.uuid) {
+                if (forward) { //if going forward, apply after changes
+                    teras.x = terasChange.newX;
+                    teras.y = terasChange.newY;
+                    teras.health = terasChange.newHealth;
+                } else { //else going backward so apply prev changes
+                    teras.x = terasChange.oldX;
+                    teras.y = terasChange.oldY;
+                    teras.health = terasChange.oldHealth;
+                }
+            }
+        }
+    }
+
+    //handle deaths
+    for (const killedUUID of change.killed) {
+        for (const teras of currentFrame.terata) {
+            if (killedUUID === teras.uuid) {
+                if (forward) { //if we should mark this one as dead
+                    teras.alive = false;
+                } else { //if we should clear the dead status
+                    teras.alive = true;
+                }
+                break;
+            }
+        }
+    }
+}
 
 
 /**
@@ -83,6 +232,8 @@ function buildFirstFrame() {
         teamMap: battleData.teams,
         terata: battleData.initial.initialTerata
     }
+    numTicks = battleData.numTicks;
+    tickChanges = battleData.changes;
 }
 
 /**
@@ -132,6 +283,7 @@ async function retrieveBattle() {
  * Draws the current frame onto the canvas
  */
 function drawCurrentFrame() {
+    context.clearRect(0, 0, canvasWidth, canvasHeight);
     context.save();
 
     //zoom and pan the camera
@@ -225,6 +377,9 @@ function drawTerata() {
         let id = teras.teamId;
         let health = teras.health;
         let image = terasIcons.get(id);
-        context.drawImage(image, x, y, terasSize, terasSize);
+        let alive = teras.alive;
+        if (alive) {
+            context.drawImage(image, x, y, terasSize, terasSize);
+        }
     }
 }

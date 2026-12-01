@@ -22,7 +22,27 @@ public record BattleReplay(
                 int portents
         ) {}
     }
-    public record TickChanges() {}
+    public record TickChanges(
+            ArrayList<PortentChange> portentChanges,
+            boolean generatorsMoved,
+            ArrayList<GeneratorTile> generators,
+            ArrayList<GeneratorTile> prevGenerators,
+            ArrayList<TeamChange> teamChanges,
+            ArrayList<TerasChange> terasChanges,
+            ArrayList<String> killed
+    ) {
+        public record PortentChange(int before, int after, int x, int y) {};
+        public record TeamChange(int prevPortents, int afterPortents, long teamId) {};
+        public record TerasChange(
+                String uuid,
+                int newX,
+                int newY,
+                int oldX,
+                int oldY,
+                int oldHealth,
+                int newHealth
+        ) {};
+    }
 
     public record TerataTeam(
             int portents,
@@ -33,7 +53,9 @@ public record BattleReplay(
             long teamId,
             int health,
             int x,
-            int y
+            int y,
+            String uuid,
+            boolean alive
     ) {}
     public record GeneratorTile(
             int x,

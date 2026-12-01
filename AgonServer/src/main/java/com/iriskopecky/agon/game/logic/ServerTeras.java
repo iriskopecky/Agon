@@ -44,7 +44,7 @@ public class ServerTeras {
         this.pos = startingPos;
         this.baseViewDist = config.defaultViewDist();
         this.currentViewDist = baseViewDist;
-        this.identifier = "" + templateTeras.getId(); //TODO implement user-customizable identifiers
+        this.identifier = "TODO REPLACE THIS WITH USER-CUSTOMIZABLE IDENTIFIERS";
         this.baseMeleeRange = config.defaultMeleeRange();
         this.currentMeleeRange = baseMeleeRange;
         this.baseRegen = config.baseRegen();
@@ -194,4 +194,8 @@ public class ServerTeras {
     public int getMaxHealth() {return maxHealth;}
 
     public int getCurrentRegen() {return currentRegen;}
+
+    public String getUUID() {
+        return runnerId;
+    }
 }

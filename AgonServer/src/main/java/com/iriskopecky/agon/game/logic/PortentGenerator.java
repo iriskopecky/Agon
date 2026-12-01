@@ -53,18 +53,7 @@ public class PortentGenerator {
             int index = seededRandom.nextInt(generatorTerritory.size());
             GameBoard.Position toAdd = generatorTerritory.get(index);
             toAdd.addPortent();
-
-            //check if this position has been visited before
-            boolean found = false;
-            for (Battle.PortentsChangedPosition change : changes) {
-                if (change.pos.equals(toAdd)) {
-                    change.after++;
-                    found = true;
-                }
-            }
-            if (!found) {
-                changes.add(new Battle.PortentsChangedPosition(toAdd, toAdd.getPortents() - 1, toAdd.getPortents()));
-            }
+            Battle.PortentsChangedPosition.updatePortentsChanged(changes, toAdd.getPortents() - 1, toAdd.getPortents(), toAdd);
         }
     }
 }

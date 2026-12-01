@@ -1,10 +1,8 @@
 package com.iriskopecky.agon.game.logic;
 
 import com.iriskopecky.agon.data.Teras;
-import com.iriskopecky.agon.game.Colors;
 import com.iriskopecky.util.Pair;
 
-import java.awt.*;
 import java.util.*;
 import java.util.List;
 
@@ -26,6 +24,12 @@ public class Battle {
     private ArrayList<GameBoard.Position> generatorTerritory = null;
     private Map<Long, TerasGlobalData> globalData;
     private ArrayList<PortentsChangedPosition> portentsChanged;
+    private ArrayList<GameBoard.Position> prevGeneratorTerritory = null;
+    private boolean generatorChangedThisTick = false;
+    private int ticksTillGeneratorChange;
+    private ArrayList<GlobalDataChange> teamChanges = null;
+    private ArrayList<TerasChange> terasChanges = null;
+    private ArrayList<String> killedThisTick = null;
 
     /**
      * Initialize the board to be ready for a fight.
@@ -35,9 +39,11 @@ public class Battle {
         this.config = config;
         this.board = new GameBoard(config);
         this.seededRandom = new Random(config.gameSeed());
+        portentsChanged = new ArrayList<>();
         generateTeras(bridges);
         spawnPortentGenerator(false);
         distributePortents();
+        this.ticksTillGeneratorChange = config.portentGeneratorDuration();
     }
 
     /**
@@ -53,6 +59,20 @@ public class Battle {
      * Run one game tick.
      */
     public void tick() {
+        //update per-tick replay state
+        generatorChangedThisTick = false;
+        ticksTillGeneratorChange--;
+        teamChanges = new ArrayList<>();
+        terasChanges = new ArrayList<>();
+        killedThisTick = new ArrayList<>();
+        portentsChanged = new ArrayList<>();
+
+        //move the generator if necessary
+        if (ticksTillGeneratorChange <= 0) {
+            spawnPortentGenerator(true);
+            ticksTillGeneratorChange = config.portentGeneratorDuration();
+        }
+
         //pass sight info
         generateSightLines();
 
@@ -73,6 +93,7 @@ public class Battle {
         parsedActions.terasPendingScanRangeBoost().removeAll(result.killed);
         result.killed.forEach((killed) -> {
             board.getGamePos(killed.getPos().getX(), killed.getPos().getY()).getOccupyingTeras().remove(killed);
+            killedThisTick.add(killed.getUUID());
         });
 
         //process regens
@@ -107,28 +128,15 @@ public class Battle {
      * Distribute portents onto the game map uniformly and then extra at hotspots.
      */
     private void distributePortents() {
-        ArrayList<PortentsChangedPosition> changes = new ArrayList<>();
         //spawn portents uniformly across the entire board
         for (int i = 0; i < config.generalPortentsPerTick(); i++) {
             Position pos = board.getRandomPos(seededRandom);
             pos.addPortent();
-            //check if this position has been visited before
-            boolean found = false;
-            for (PortentsChangedPosition change : changes) {
-                if (change.pos.equals(pos)) {
-                    change.after++;
-                    found = true;
-                }
-            }
-            if (!found) {
-                changes.add(new PortentsChangedPosition(pos, pos.getPortents() - 1, pos.getPortents()));
-            }
+            PortentsChangedPosition.updatePortentsChanged(portentsChanged, pos.getPortents() - 1, pos.getPortents(), pos);
         }
 
         //spawn portents at the generator
-        generator.generatePortents(generatorTerritory, config.generatedPortentsPerTick(), seededRandom, changes);
-
-        portentsChanged = changes;
+        generator.generatePortents(generatorTerritory, config.generatedPortentsPerTick(), seededRandom, portentsChanged);
     }
 
     /**
@@ -206,7 +214,12 @@ public class Battle {
     private void processRegens(ActionWrapper wrapper) {
         //for every teras pending regen
         for (ServerTeras teras : wrapper.terasPendingRegen()) {
+            int prevHealth = teras.getCurrentHealth();
             teras.processRegen();
+            int afterHealth = teras.getCurrentHealth();
+            if (prevHealth != afterHealth) {
+                TerasChange.updateTerasChange(terasChanges, teras.getPos().getX(), teras.getPos().getY(), teras.getPos().getX(), teras.getPos().getY(), prevHealth, afterHealth, teras.getUUID());
+            }
         }
     }
 
@@ -220,8 +233,14 @@ public class Battle {
             Position position = board.getGamePos(teras.getPos().getX(), teras.getPos().getY());
             //if there is a portent to farm
             if (position.getPortents() > 0) {
+                //update portents changed
+                int posBefore = position.getPortents();
                 position.removePortent();
+                PortentsChangedPosition.updatePortentsChanged(portentsChanged, posBefore, position.getPortents(), position);
+                //update team portents
+                int before = globalData.get(teras.getTemplateId()).portents;
                 globalData.get(teras.getTemplateId()).portents++;
+                GlobalDataChange.updateGlobalChange(teamChanges, before, before + 1, teras.getTemplateId());
             }
         }
     }
@@ -284,9 +303,15 @@ public class Battle {
             if (critDefense) {
                 baseDamage = Math.round(baseDamage * config.defenseCritMult());
             }
+            int prevHealth = defender.getCurrentHealth();
             boolean killed = defender.applyDamage(baseDamage);
+            int postHealth = defender.getCurrentHealth();
             if (killed) {
                 markedForDeath.add(defender);
+            } else { //note down the damage dealt
+                TerasChange.updateTerasChange(terasChanges, defender.getPos().getX(), defender.getPos().getY(),
+                        defender.getPos().getX(), defender.getPos().getY(),
+                        prevHealth, postHealth, defender.getUUID());
             }
 
             //notify participants of the result.
@@ -327,6 +352,10 @@ public class Battle {
             oldPos.getOccupyingTeras().remove(teras);
             newPos.getOccupyingTeras().add(teras);
             teras.setPos(newPos.getCoords());
+
+            //note down the pos change
+            TerasChange.updateTerasChange(terasChanges, oldPos.getCoords().getX(), oldPos.getCoords().getY(),
+                    newPos.getCoords().getX(), newPos.getCoords().getY(), teras.getCurrentHealth(), teras.getCurrentHealth(), teras.getUUID());
         }
     }
 
@@ -385,8 +414,8 @@ public class Battle {
         globalData = new HashMap<>();
         //prep the global data map
         for (Teras teras : config.competitors()) {
-            //TODO randomize colors
-            globalData.put(teras.getId(), new TerasGlobalData(config.startingPortents(), teras.getIconUrl(), Colors.BLUE));
+            String randomColor = String.format("#%06X", seededRandom.nextInt(0x1000000));
+            globalData.put(teras.getId(), new TerasGlobalData(config.startingPortents(), teras.getIconUrl(), randomColor));
         }
     }
 
@@ -411,6 +440,8 @@ public class Battle {
             generatorTerritory.forEach((pos) -> {
                 pos.setIsPortentGeneratorTile(false);
             });
+            prevGeneratorTerritory = new ArrayList<>(generatorTerritory);
+            generatorChangedThisTick = true;
             generatorTerritory.clear();
         }
 
@@ -443,7 +474,7 @@ public class Battle {
         for (ServerTeras teras : players) {
             //TODO note that using template id as the team id locks us in to no battles between the same Teras. Change if we want different.
             freshTeras.add(new BattleReplay.FreshTeras(teras.getTemplateId(), teras.getCurrentHealth(),
-                    teras.getPos().getX(), teras.getPos().getY()));
+                    teras.getPos().getX(), teras.getPos().getY(), teras.getUUID(), true));
         }
 
         //get generators
@@ -459,7 +490,39 @@ public class Battle {
      * Build the changes between this tick and last.
      */
     public BattleReplay.TickChanges buildTickUpdates() {
-        return null;
+        //get changes in portents
+        ArrayList<BattleReplay.TickChanges.PortentChange> portentChanges = new ArrayList<>();
+        for (PortentsChangedPosition pos : portentsChanged) {
+            portentChanges.add(new BattleReplay.TickChanges.PortentChange(pos.before, pos.after, pos.pos.getCoords().getX(), pos.pos.getCoords().getY()));
+        }
+
+        //get generator change
+        ArrayList<BattleReplay.GeneratorTile> oldTiles = null;
+        ArrayList<BattleReplay.GeneratorTile> newTiles = null;
+        if (generatorChangedThisTick) {
+            oldTiles = new ArrayList<>();
+            newTiles = new ArrayList<>();
+            for (Position pos : prevGeneratorTerritory) {
+                oldTiles.add(new BattleReplay.GeneratorTile(pos.getCoords().getX(), pos.getCoords().getY()));
+            }
+            for (Position pos : generatorTerritory) {
+                newTiles.add(new BattleReplay.GeneratorTile(pos.getCoords().getX(), pos.getCoords().getY()));
+            }
+        }
+
+        //get global data change
+        ArrayList<BattleReplay.TickChanges.TeamChange> updatedTeams = new ArrayList<>();
+        for (GlobalDataChange change : teamChanges) {
+            updatedTeams.add(new BattleReplay.TickChanges.TeamChange(change.prevPortents, change.afterPortents, change.id));
+        }
+
+        //get teras changes
+        ArrayList<BattleReplay.TickChanges.TerasChange> terataChanged = new ArrayList<>();
+        for (TerasChange change : terasChanges) {
+            terataChanged.add(new BattleReplay.TickChanges.TerasChange(change.uuid, change.afterX, change.afterY, change.prevX, change.prevY, change.prevHealth, change.afterHealth));
+        }
+
+        return new BattleReplay.TickChanges(portentChanges, generatorChangedThisTick, newTiles, oldTiles, updatedTeams, terataChanged, killedThisTick);
     }
 
     /**
@@ -507,5 +570,80 @@ public class Battle {
             this.before = before;
             this.after = after;
         }
+
+        public static void updatePortentsChanged(ArrayList<PortentsChangedPosition> list, int before, int after, Position pos) {
+            //check if this position has been visited before
+            boolean found = false;
+            for (PortentsChangedPosition change : list) {
+                if (change.pos.equals(pos)) {
+                    change.after = after;
+                    found = true;
+                }
+            }
+            if (!found) {
+                list.add(new PortentsChangedPosition(pos, before, after));
+            }
+        }
     }
+
+    static class GlobalDataChange {
+        public long id;
+        public int prevPortents;
+        public int afterPortents;
+        public GlobalDataChange(long id, int prevPortents, int afterPortents) {
+            this.id = id;
+            this.prevPortents = prevPortents;
+            this.afterPortents = afterPortents;
+        }
+
+        public static void updateGlobalChange(ArrayList<GlobalDataChange> list, int before, int after, long id) {
+            //check if this position has been visited before
+            boolean found = false;
+            for (GlobalDataChange change : list) {
+                if (change.id == id) {
+                    change.afterPortents = after;
+                    found = true;
+                }
+            }
+            if (!found) {
+                list.add(new GlobalDataChange(id, before, after));
+            }
+        }
+    }
+
+    static class TerasChange {
+        public String uuid;
+        public int prevHealth;
+        public int afterHealth;
+        public int prevX;
+        public int afterX;
+        public int prevY;
+        public int afterY;
+        public TerasChange(String uuid, int prevHealth, int afterHealth, int prevX, int afterX, int prevY, int afterY) {
+            this.uuid = uuid;
+            this.prevHealth = prevHealth;
+            this.afterHealth = afterHealth;
+            this.prevX = prevX;
+            this.afterX = afterX;
+            this.prevY = prevY;
+            this.afterY = afterY;
+        }
+
+        public static void updateTerasChange(ArrayList<TerasChange> list, int beforeX, int beforeY, int afterX, int afterY, int beforeHealth, int afterHealth, String uuid) {
+            //check if this position has been visited before
+            boolean found = false;
+            for (TerasChange change : list) {
+                if (change.uuid.equals(uuid)) {
+                    change.afterX = afterX;
+                    change.afterY = afterY;
+                    change.afterHealth = afterHealth;
+                    found = true;
+                }
+            }
+            if (!found) {
+                list.add(new TerasChange(uuid, beforeHealth, afterHealth, beforeX, afterX, beforeY, afterY));
+            }
+        }
+    }
+
 }
