@@ -6,14 +6,12 @@ import java.util.Random;
 
 public class PortentGenerator {
 
-    private GameBoard.Position position;
-    private int ticksRemaining;
-    private int radius;
+    private final GameBoard.Position position;
+    private final int radius;
 
-    public PortentGenerator(GameBoard.Position pos, GameBoard board, GameConfig config) {
+    public PortentGenerator(GameBoard.Position pos, GameConfig config) {
         this.position = pos;
         this.radius = config.portentGeneratorRadius();
-        this.ticksRemaining = config.portentGeneratorDuration();
     }
 
     /**

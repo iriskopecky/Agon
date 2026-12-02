@@ -1,7 +1,5 @@
 package com.iriskopecky.util;
 
-import java.util.ArrayList;
-
 public record Scan(
         BoardView[][] scanMap,
         int playerX, //the position of the player character in scanMap
@@ -10,7 +8,7 @@ public record Scan(
 ) {
     public record BoardView(
             int portents,
-            ArrayList<TerasView> presentTerata,
+            TerasView present,
             int posX,
             int posY
     ) {

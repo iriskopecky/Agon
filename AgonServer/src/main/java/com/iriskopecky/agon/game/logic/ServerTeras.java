@@ -12,31 +12,33 @@ import java.util.UUID;
  */
 public class ServerTeras {
 
-    private RunnerBridge bridge;
-    private String runnerId;
-    private JsonMapper mapper;
+    //store higher-level info for the teras
+    private final RunnerBridge bridge;
+    private final String uuid;
+    private final JsonMapper mapper;
+    private final long templateId;
 
-    private int maxHealth;
+    //store game data
+    private final int maxHealth;
     private int currentHealth;
     private Coord pos;
     private int currentViewDist;
-    private int baseViewDist;
+    private final int baseViewDist;
     private int boostedViewDistDuration;
     private String identifier;
-    private int baseMeleeRange;
+    private final int baseMeleeRange;
     private int currentMeleeRange;
-    private int baseRegen;
+    private final int baseRegen;
     private int currentRegen;
-    private long templateId;
-    private int baseMeleeDamage;
+    private final int baseMeleeDamage;
     private int currentMeleeDamage;
 
     public ServerTeras(GameConfig config, Teras templateTeras, Coord startingPos, RunnerBridge bridge) {
         //handle messaging the runner
         this.bridge = bridge;
-        this.runnerId = UUID.randomUUID().toString();
+        this.uuid = UUID.randomUUID().toString();
         mapper = JsonMapper.builder().build();
-        bridge.sendMessage(new Message(runnerId, Message.Command.MAKE, null));
+        bridge.sendMessage(new Message(uuid, Message.Command.MAKE, null));
 
         //prep defaults
         this.maxHealth = config.startingHealth();
@@ -44,7 +46,7 @@ public class ServerTeras {
         this.pos = startingPos;
         this.baseViewDist = config.defaultViewDist();
         this.currentViewDist = baseViewDist;
-        this.identifier = "TODO REPLACE THIS WITH USER-CUSTOMIZABLE IDENTIFIERS";
+        this.identifier = "TODO REPLACE THIS WITH USER-CUSTOMIZABLE IDENTIFIERS"; //TODO replace
         this.baseMeleeRange = config.defaultMeleeRange();
         this.currentMeleeRange = baseMeleeRange;
         this.baseRegen = config.baseRegen();
@@ -54,64 +56,99 @@ public class ServerTeras {
         this.currentMeleeDamage = baseMeleeDamage;
     }
 
+    /**
+     * Inform the player teras of the initial game state.
+     */
     public void initialize(InitialState initialState) {
-        bridge.sendMessage(new Message(runnerId, Message.Command.INIT, initialState));
+        bridge.sendMessage(new Message(uuid, Message.Command.INIT, initialState));
     }
 
+    /**
+     * Inform the player teras of the game scan for this tick.
+     */
     public void scanResults(Scan scan) {
-        bridge.sendMessage(new Message(runnerId, Message.Command.SCAN, scan));
+        bridge.sendMessage(new Message(uuid, Message.Command.SCAN, scan));
     }
 
+    /**
+     * Ask the player teras for their action choices this tick.
+     */
     public ActionPair decideActions() {
-        Response response = bridge.sendMessage(new Message(runnerId, Message.Command.DECIDE_ACTIONS, null));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.DECIDE_ACTIONS, null));
         if (response == null || response.response() != Response.ResponseType.ACTION_DECISION) return null;
         return mapper.convertValue(response.data(), ActionPair.class);
 
     }
 
+    /**
+     * Ask the player teras for their attack choice.
+     */
     public Attack attack(TerasView defender) {
-        Response response = bridge.sendMessage(new Message(runnerId, Message.Command.ATTACK, defender));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.ATTACK, defender));
         if (response == null || response.response() != Response.ResponseType.ATTACK) return null;
         return mapper.convertValue(response.data(), Attack.class);
     }
 
+    /**
+     * Ask the player teras for their defense choice.
+     */
     public Defense defend(TerasView attacker) {
-        Response response = bridge.sendMessage(new Message(runnerId, Message.Command.DEFEND, attacker));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.DEFEND, attacker));
         if (response == null || response.response() != Response.ResponseType.DEFENSE) return null;
         return mapper.convertValue(response.data(), Defense.class);
     }
 
+    /**
+     * Inform the player teras of the result of a fight
+     */
     public void fightResult(FightResult result) {
-        bridge.sendMessage(new Message(runnerId, Message.Command.FIGHT_RESULT, result));
+        bridge.sendMessage(new Message(uuid, Message.Command.FIGHT_RESULT, result));
     }
 
+    /**
+     * Ask the player teras for their upgrade spends
+     */
     public Purchase spendResources(UpgradeState upgradeState, PortentState portentState) {
-        Response response = bridge.sendMessage(new Message(runnerId, Message.Command.SPEND_RESOURCES, new Pair<>(upgradeState, portentState)));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.SPEND_RESOURCES, new Pair<>(upgradeState, portentState)));
         if (response == null || response.response() != Response.ResponseType.PURCHASE) return null;
         return mapper.convertValue(response.data(), Purchase.class);
     }
 
+    /**
+     * Ask the player teras if they would like to mate this tick
+     */
     public boolean shouldMate(TerasView ally, PortentState portentState) {
-        Response response = bridge.sendMessage(new Message(runnerId, Message.Command.SHOULD_MATE, new Pair<>(ally, portentState)));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.SHOULD_MATE, new Pair<>(ally, portentState)));
         if (response == null || response.response() != Response.ResponseType.WANTS_TO_MATE) return false;
         return mapper.convertValue(response.data(), Boolean.class);
     }
 
+    /**
+     * Ask the player teras for their move choice.
+     */
     public Move move() {
-        Response response = bridge.sendMessage(new Message(runnerId, Message.Command.MOVE, null));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.MOVE, null));
         if (response == null || response.response() != Response.ResponseType.MOVE) return null;
         return mapper.convertValue(response.data(), Move.class);
     }
 
+    /**
+     * Inform the player teras of the end state of the tick.
+     */
     public void tickEndState(TickEndState state) {
-        bridge.sendMessage(new Message(runnerId, Message.Command.TICK_END_STATE, state));
+        bridge.sendMessage(new Message(uuid, Message.Command.TICK_END_STATE, state));
     }
 
+    /**
+     * Process health regen this tick
+     */
     public void processRegen() {
         currentHealth = Math.min(currentHealth + currentRegen, maxHealth);
-        //TODO this should probably be communicated to the user.
     }
 
+    /**
+     * Boost this teras's scan range for a bit.
+     */
     public void boostScanRange(GameConfig config) {
         boostedViewDistDuration += config.expandedSightRangeTicks();
         //repeated boosts only extend duration, not dist even further.
@@ -128,7 +165,9 @@ public class ServerTeras {
         return currentHealth <= 0;
     }
 
-
+    /**
+     * Progress view boost decay
+     */
     public void tickDownViewDist() {
         if (boostedViewDistDuration > 0) {
             boostedViewDistDuration--;
@@ -139,7 +178,19 @@ public class ServerTeras {
         }
     }
 
+    /**
+     * Helper to get the x position of this teras.
+     */
+    public int getX() {
+        return this.getPos().getX();
+    }
 
+    /**
+     * Helper to get the y position of this teras.
+     */
+    public int getY() {
+        return this.getPos().getY();
+    }
 
 
 
@@ -196,6 +247,6 @@ public class ServerTeras {
     public int getCurrentRegen() {return currentRegen;}
 
     public String getUUID() {
-        return runnerId;
+        return uuid;
     }
 }

@@ -4,8 +4,6 @@ import com.iriskopecky.util.ActionPair;
 import com.iriskopecky.util.Scan;
 import com.iriskopecky.util.TerasView;
 
-import java.util.ArrayList;
-
 public class ViewWrapperUtils {
 
     /**
@@ -30,7 +28,7 @@ public class ViewWrapperUtils {
                 GameBoard.Position pos = board.getGamePos(posX, posY);
                 //make the boardView
                 Scan.BoardView bView = new Scan.BoardView(pos.getPortents(),
-                        bulkGenTerasViews(pos.getOccupyingTeras()), pos.getCoords().getX(), pos.getCoords().getY());
+                        genTerasView(pos.getOccupant()), pos.getCoords().getX(), pos.getCoords().getY());
                 boardView[x][y] = bView;
             }
         }
@@ -39,21 +37,10 @@ public class ViewWrapperUtils {
     }
 
     /**
-     * Convert a list of serverTeras into a form suitable for player view.
-     * @param terata A list of serverterata to convert.
-     * @return The list of views.
+     * Generate a view of the provided teras suitable for providing to player terata that see it.
      */
-    public static ArrayList<TerasView> bulkGenTerasViews(ArrayList<ServerTeras> terata) {
-        ArrayList<TerasView> output = new ArrayList<>();
-
-        for (ServerTeras teras : terata) {
-            output.add(genTerasView(teras));
-        }
-
-        return output;
-    }
-
     public static TerasView genTerasView(ServerTeras teras) {
+        if (teras == null) return null;
         return new TerasView(teras.getIdentifier());
     }
 

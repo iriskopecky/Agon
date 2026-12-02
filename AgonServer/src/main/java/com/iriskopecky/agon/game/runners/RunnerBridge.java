@@ -1,9 +1,9 @@
 package com.iriskopecky.agon.game.runners;
 
-import com.iriskopecky.util.Message;
-import com.iriskopecky.util.Response;
 import com.iriskopecky.agon.data.Teras;
 import com.iriskopecky.agon.services.TerataService;
+import com.iriskopecky.util.Message;
+import com.iriskopecky.util.Response;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.*;

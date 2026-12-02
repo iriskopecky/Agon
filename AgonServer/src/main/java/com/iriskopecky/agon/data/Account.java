@@ -1,7 +1,6 @@
 package com.iriskopecky.agon.data;
 
 import jakarta.persistence.*;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.ArrayList;
 import java.util.List;

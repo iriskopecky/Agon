@@ -2,10 +2,8 @@ package com.iriskopecky.agon.controllers.app;
 
 import com.iriskopecky.agon.data.Account;
 import com.iriskopecky.agon.data.AccountRepository;
-import com.iriskopecky.agon.data.TerasRepository;
 import com.iriskopecky.agon.game.logic.BattleReplay;
 import com.iriskopecky.agon.services.BattleService;
-import com.iriskopecky.agon.services.TerataService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

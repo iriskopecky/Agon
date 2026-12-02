@@ -1,14 +1,16 @@
 package com.iriskopecky.agon.services;
 
 import com.iriskopecky.agon.data.Teras;
-import com.iriskopecky.agon.data.TerasRepository;
 import com.iriskopecky.agon.game.logic.Battle;
 import com.iriskopecky.agon.game.logic.BattleReplay;
 import com.iriskopecky.agon.game.logic.GameConfig;
 import com.iriskopecky.agon.game.runners.RunnerBridge;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class BattleService {

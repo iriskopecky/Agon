@@ -1,8 +1,9 @@
 package com.iriskopecky.agon.game.logic;
 
+import com.iriskopecky.util.Move.Direction;
+
 import java.util.ArrayList;
 import java.util.Random;
-import com.iriskopecky.util.Move.Direction;
 
 /**
  * A class representing the game board for one battle.
@@ -79,10 +80,9 @@ public class GameBoard {
     /**
      * A class representing one coordinate on the board, keeping track of all the information associated with this coordinate.
      */
-    public class Position {
-        private Coord position;
-        private ArrayList<ServerTeras> occupyingTeras;
-        private boolean isPortentGeneratorTile;
+    public static class Position {
+        private final Coord position;
+        private final ArrayList<ServerTeras> occupyingTeras;
         private int portents;
 
         /**
@@ -94,15 +94,7 @@ public class GameBoard {
         public Position(int x, int y, GameConfig config) {
             occupyingTeras = new ArrayList<>();
             position = new Coord(x, y, config);
-            isPortentGeneratorTile = false;
             portents = 0;
-        }
-
-        /**
-         * Sets resource generator tile value to newVal
-         */
-        public void setIsPortentGeneratorTile(boolean newVal) {
-            this.isPortentGeneratorTile = newVal;
         }
 
         /**
@@ -110,6 +102,20 @@ public class GameBoard {
          */
         public void addOccupyingTeras(ServerTeras teras) {
             occupyingTeras.add(teras);
+        }
+
+        /**
+         * Removes the teras provided from this position.
+         */
+        public void removeOccupyingTeras(ServerTeras teras) {
+            occupyingTeras.remove(teras);
+        }
+
+        /**
+         * Get the occupant of this position.
+         */
+        public ServerTeras getOccupant() {
+            return occupyingTeras.getFirst();
         }
 
         /**
@@ -152,8 +158,8 @@ public class GameBoard {
         public ArrayList<ServerTeras> getOccupyingTeras() {return occupyingTeras;}
 
         public int getDiffX(Position other, int max) {
-            int oX = other.getCoords().getX();
-            int tX = this.getCoords().getX();
+            int oX = other.getX();
+            int tX = this.getX();
             int formerX = Math.min(oX, tX);
             int latterX = Math.max(oX, tX);
             int directDist = Math.abs(oX - tX);
@@ -162,8 +168,8 @@ public class GameBoard {
         }
 
         public int getDiffY(Position other, int max) {
-            int oY = other.getCoords().getY();
-            int tY = this.getCoords().getY();
+            int oY = other.getY();
+            int tY = this.getY();
             int formerY = Math.min(oY, tY);
             int latterY = Math.max(oY, tY);
             int directDist = Math.abs(oY - tY);
@@ -196,11 +202,19 @@ public class GameBoard {
                 yOffset = distance;
             }
 
-            return board.getGamePos(getCoords().getX() + xOffset, getCoords().getY() + yOffset);
+            return board.getGamePos(getX() + xOffset, getY() + yOffset);
         }
 
         public boolean equals(Position other) {
-            return this.getCoords().getX() == other.getCoords().getX() && this.getCoords().getY() == other.getCoords().getY();
+            return this.getX() == other.getX() && this.getY() == other.getY();
+        }
+
+        public int getX() {
+            return this.getCoords().getX();
+        }
+
+        public int getY() {
+            return this.getCoords().getY();
         }
     }
 }
