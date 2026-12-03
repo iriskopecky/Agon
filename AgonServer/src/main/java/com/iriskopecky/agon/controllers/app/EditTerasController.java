@@ -68,7 +68,7 @@ public class EditTerasController {
      * @return JSON response.
      */
     @PostMapping("/user/teras/{id}/edit")
-    public String createTeras(Principal user, @RequestParam String name, @RequestParam(defaultValue = "") String description,
+    public String editTeras(Principal user, @RequestParam String name, @RequestParam(defaultValue = "") String description,
                               @RequestParam(defaultValue = "false", name="public") boolean isPublic, @PathVariable long id) {
         //ensure the user is authenticated
         Account account = accountRepository.findAccountByUsername(user.getName())
@@ -99,11 +99,36 @@ public class EditTerasController {
         }
         Teras teras = terasOpt.get();
 
-        //apply edits
+        //else apply edits
         teras.setDescription(description);
         teras.setName(name);
         teras.setPublicFacing(isPublic);
         terasRepository.save(teras);
+
+        return "redirect:/user/terata";
+    }
+
+    /**
+     * Delete a teras
+     * @param user The user who must own ths teras.
+     * @param id The id of the teras to delete
+     * @return A redirect target.
+     */
+    @PostMapping("/user/teras/{id}/delete")
+    public String deleteTeras(Principal user, @PathVariable long id) {
+        //ensure the user is authenticated
+        Account account = accountRepository.findAccountByUsername(user.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Account not available."));
+
+        //find the teras
+        Optional<Teras> terasOpt = terasRepository.findById(id);
+        if (terasOpt.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Requested Teras does not exist.");
+        }
+        Teras teras = terasOpt.get();
+
+        //perform the deletion
+        terataService.deleteTeras(teras);
 
         return "redirect:/user/terata";
     }

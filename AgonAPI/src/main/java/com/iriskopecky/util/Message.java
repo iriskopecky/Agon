@@ -17,6 +17,7 @@ public record Message(
         SPEND_RESOURCES,
         SHOULD_MATE,
         MOVE,
-        TICK_END_STATE
+        TICK_END_STATE,
+        CHOOSE_LABEL
     }
 }

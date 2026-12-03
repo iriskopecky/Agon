@@ -137,4 +137,15 @@ public class TerataService {
         terasRepository.save(teras);
         return teras;
     }
+
+    /**
+     * Delete a teras
+     * @param teras The teras to delete
+     */
+    public void deleteTeras(Teras teras) {
+        Path workingDir = SAVE_DIRECTORY.toAbsolutePath().normalize();
+        Path directory = workingDir.resolve(teras.getFileKey());
+        FileUtils.recursiveDelete(directory);
+        terasRepository.delete(teras);
+    }
 }

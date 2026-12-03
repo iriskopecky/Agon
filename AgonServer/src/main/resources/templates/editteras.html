@@ -43,6 +43,11 @@
         <button>Save Edits</button>
     </form>
 
+    <form th:action="@{/user/teras/{id}/delete(id=${terasId})}"
+          method="post">
+        <button>DELETE TERAS</button>
+    </form>
+
 </div>
 
 </body>

@@ -1,6 +1,5 @@
 # To Do List
 * Finish the game system
-  * Better implementation of user-defined team (read: per-teras if they're fancy) identifier (separate from uuid)
   * Reproduction
   * Additional action options
   * Resource spending/upgrades

@@ -142,6 +142,18 @@ public class RunnerMain {
                     }
                     break;
                 }
+                case CHOOSE_LABEL: {
+                    if (terasInstances.containsKey(message.target())) {
+                        PlayerTeras teras = terasInstances.get(message.target());
+                        String label = teras.getTerasIdentifier();
+                        if (label.length() < 40) {
+                            response = new Response(message.target(), Response.ResponseType.ERROR, "Label was too long.");
+                        } else {
+                            response = new Response(message.target(), Response.ResponseType.LABEL, label);
+                        }
+                    }
+                    break;
+                }
                 default: {
                     response = new Response(message.target(), Response.ResponseType.ERROR, null);
                 }

@@ -76,4 +76,10 @@ public abstract class PlayerTeras {
      * @param state The state for this teras.
      */
     public abstract void tickEndState(TickEndState state);
+
+    /**
+     * Called whenever a scan view is created that includes this teras, gives the teras the opportunity to pick an identifier to return.
+     * @return A char representing this teras' identifier.
+     */
+    public abstract String getTerasIdentifier();
 }

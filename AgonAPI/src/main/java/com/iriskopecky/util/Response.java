@@ -10,6 +10,7 @@ public record Response(String target, ResponseType response, Object data) {
         DEFENSE,
         PURCHASE,
         WANTS_TO_MATE,
-        MOVE
+        MOVE,
+        LABEL
     }
 }

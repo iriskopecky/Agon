@@ -142,6 +142,15 @@ public class ServerTeras {
     }
 
     /**
+     * Ask the teras to choose a label.
+     */
+    public String getChosenLabel() {
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.CHOOSE_LABEL, null), battle);
+        if (response == null || response.response() != Response.ResponseType.LABEL) return "The label of shame";
+        return mapper.convertValue(response.data(), String.class);
+    }
+
+    /**
      * Process health regen this tick
      */
     public void processRegen() {
