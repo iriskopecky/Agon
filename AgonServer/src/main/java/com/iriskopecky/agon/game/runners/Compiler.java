@@ -52,7 +52,10 @@ public class Compiler {
             }
             //If zero, compilation succeeded. Else it failed.
             if (compiler.exitValue() != 0) {
-                //TODO read from log file and give that intel to the user.
+                //TODO replace with info to the user.
+                for (String line : Files.readAllLines(log)) {
+                    System.out.println(line);
+                }
                 return CompilationResult.UNKNOWN_ERROR;
             }
         } catch (InterruptedException e) {

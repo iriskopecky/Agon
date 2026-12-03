@@ -17,6 +17,7 @@ public class ServerTeras {
     private final String uuid;
     private final JsonMapper mapper;
     private final long templateId;
+    private final Battle battle;
 
     //store game data
     private final int maxHealth;
@@ -33,12 +34,13 @@ public class ServerTeras {
     private final int baseMeleeDamage;
     private int currentMeleeDamage;
 
-    public ServerTeras(GameConfig config, Teras templateTeras, Coord startingPos, RunnerBridge bridge) {
+    public ServerTeras(GameConfig config, Teras templateTeras, Coord startingPos, RunnerBridge bridge, Battle battle) {
         //handle messaging the runner
         this.bridge = bridge;
         this.uuid = UUID.randomUUID().toString();
-        mapper = JsonMapper.builder().build();
-        bridge.sendMessage(new Message(uuid, Message.Command.MAKE, null));
+        this.mapper = JsonMapper.builder().build();
+        this.battle = battle; //keep track of the battle instance for error reporting
+        bridge.sendMessage(new Message(uuid, Message.Command.MAKE, null), battle);
 
         //prep defaults
         this.maxHealth = config.startingHealth();
@@ -60,21 +62,21 @@ public class ServerTeras {
      * Inform the player teras of the initial game state.
      */
     public void initialize(InitialState initialState) {
-        bridge.sendMessage(new Message(uuid, Message.Command.INIT, initialState));
+        bridge.sendMessage(new Message(uuid, Message.Command.INIT, initialState), battle);
     }
 
     /**
      * Inform the player teras of the game scan for this tick.
      */
     public void scanResults(Scan scan) {
-        bridge.sendMessage(new Message(uuid, Message.Command.SCAN, scan));
+        bridge.sendMessage(new Message(uuid, Message.Command.SCAN, scan), battle);
     }
 
     /**
      * Ask the player teras for their action choices this tick.
      */
     public ActionPair decideActions() {
-        Response response = bridge.sendMessage(new Message(uuid, Message.Command.DECIDE_ACTIONS, null));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.DECIDE_ACTIONS, null), battle);
         if (response == null || response.response() != Response.ResponseType.ACTION_DECISION) return null;
         return mapper.convertValue(response.data(), ActionPair.class);
 
@@ -84,7 +86,7 @@ public class ServerTeras {
      * Ask the player teras for their attack choice.
      */
     public Attack attack(TerasView defender) {
-        Response response = bridge.sendMessage(new Message(uuid, Message.Command.ATTACK, defender));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.ATTACK, defender), battle);
         if (response == null || response.response() != Response.ResponseType.ATTACK) return null;
         return mapper.convertValue(response.data(), Attack.class);
     }
@@ -93,7 +95,7 @@ public class ServerTeras {
      * Ask the player teras for their defense choice.
      */
     public Defense defend(TerasView attacker) {
-        Response response = bridge.sendMessage(new Message(uuid, Message.Command.DEFEND, attacker));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.DEFEND, attacker), battle);
         if (response == null || response.response() != Response.ResponseType.DEFENSE) return null;
         return mapper.convertValue(response.data(), Defense.class);
     }
@@ -102,14 +104,14 @@ public class ServerTeras {
      * Inform the player teras of the result of a fight
      */
     public void fightResult(FightResult result) {
-        bridge.sendMessage(new Message(uuid, Message.Command.FIGHT_RESULT, result));
+        bridge.sendMessage(new Message(uuid, Message.Command.FIGHT_RESULT, result), battle);
     }
 
     /**
      * Ask the player teras for their upgrade spends
      */
     public Purchase spendResources(UpgradeState upgradeState, PortentState portentState) {
-        Response response = bridge.sendMessage(new Message(uuid, Message.Command.SPEND_RESOURCES, new Pair<>(upgradeState, portentState)));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.SPEND_RESOURCES, new Pair<>(upgradeState, portentState)), battle);
         if (response == null || response.response() != Response.ResponseType.PURCHASE) return null;
         return mapper.convertValue(response.data(), Purchase.class);
     }
@@ -118,7 +120,7 @@ public class ServerTeras {
      * Ask the player teras if they would like to mate this tick
      */
     public boolean shouldMate(TerasView ally, PortentState portentState) {
-        Response response = bridge.sendMessage(new Message(uuid, Message.Command.SHOULD_MATE, new Pair<>(ally, portentState)));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.SHOULD_MATE, new Pair<>(ally, portentState)), battle);
         if (response == null || response.response() != Response.ResponseType.WANTS_TO_MATE) return false;
         return mapper.convertValue(response.data(), Boolean.class);
     }
@@ -127,7 +129,7 @@ public class ServerTeras {
      * Ask the player teras for their move choice.
      */
     public Move move() {
-        Response response = bridge.sendMessage(new Message(uuid, Message.Command.MOVE, null));
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.MOVE, null), battle);
         if (response == null || response.response() != Response.ResponseType.MOVE) return null;
         return mapper.convertValue(response.data(), Move.class);
     }
@@ -136,7 +138,7 @@ public class ServerTeras {
      * Inform the player teras of the end state of the tick.
      */
     public void tickEndState(TickEndState state) {
-        bridge.sendMessage(new Message(uuid, Message.Command.TICK_END_STATE, state));
+        bridge.sendMessage(new Message(uuid, Message.Command.TICK_END_STATE, state), battle);
     }
 
     /**

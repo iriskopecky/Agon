@@ -1,7 +1,9 @@
 package com.iriskopecky.agon.game.runners;
 
 import com.iriskopecky.agon.data.Teras;
+import com.iriskopecky.agon.game.logic.Battle;
 import com.iriskopecky.agon.services.TerataService;
+import com.iriskopecky.util.ActionPair;
 import com.iriskopecky.util.Message;
 import com.iriskopecky.util.Response;
 import tools.jackson.databind.json.JsonMapper;
@@ -9,6 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 public class RunnerBridge {
 
@@ -19,6 +22,7 @@ public class RunnerBridge {
     private BufferedReader reader;
     private Process process;
     private JsonMapper mapper;
+    private boolean runnerFailed;
 
     /**
      * Construct a runner bridge
@@ -28,6 +32,7 @@ public class RunnerBridge {
         this.currentTeras = teras;
         this.terasDir = TerataService.SAVE_DIRECTORY.resolve(teras.getFileKey());
         mapper = JsonMapper.builder().build();
+        this.runnerFailed = false;
     }
 
     /**
@@ -51,6 +56,7 @@ public class RunnerBridge {
                 "com.iriskopecky.RunnerMain",
                 currentTeras.getFileName()
         );
+        builder.redirectError(ProcessBuilder.Redirect.INHERIT);
 
         //start the process
         try {
@@ -90,7 +96,12 @@ public class RunnerBridge {
      * Send a message from the server to the teras runner.
      * @return The response from the runner.
      */
-    public synchronized Response sendMessage(Message message) {
+    public synchronized Response sendMessage(Message message, Battle battle) {
+        //just return null if we encountered an error.
+        if (runnerFailed) {
+            return null;
+        }
+
         try {
             //send the request
             writer.write(mapper.writeValueAsString(message));
@@ -98,9 +109,21 @@ public class RunnerBridge {
             writer.flush();
 
             //get the response
-            String response = reader.readLine();
-            return mapper.readValue(response, Response.class);
+            String responseStr = reader.readLine();
+            Response response = mapper.readValue(responseStr, Response.class);
+            if (response.response() == Response.ResponseType.ERROR) {
+                String errorInfo = mapper.convertValue(response.data(), String.class);
+                //report the error if it is the first (causing error)
+                if (!battle.hasErrored()) {
+                    battle.reportError(errorInfo, currentTeras, message);
+                }
+                runnerFailed = true;
+                return null;
+            }
+            return response;
         } catch (Exception e) {
+            System.out.println(e.getMessage());
+            e.printStackTrace();
             return null;
         }
     }

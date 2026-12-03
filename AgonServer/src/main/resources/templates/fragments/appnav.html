@@ -14,19 +14,27 @@
             <img src="https://placehold.co/400" style="max-width: 2em;max-height:2em;">
             <h6 th:text="${username}"></h6>
         </a>
+        <a href="/dashboard" th:classappend="${currentpage == 'dashboard'} ? 'nav-link-current' : 'nav-link-visitable'">
+            <i class="fa-solid fa-chart-simple"></i>
+            Dashboard</a>
         <a href="/browse" th:classappend="${currentpage == 'browse'} ? 'nav-link-current' : 'nav-link-visitable'">
             <i class="fa-solid fa-bars-staggered"></i>
             Browse Terata</a>
-        <a href="/startbattle" th:classappend="${currentpage == 'startbattle'} ? 'nav-link-current' : 'nav-link-visitable'">
-            <i class="fa-solid fa-bars-staggered"></i>
-            Start Battle</a>
         <a href="/user/terata" th:classappend="${currentpage == 'userterata'} ? 'nav-link-current' : 'nav-link-visitable'">
             <i class="fa-solid fa-pen-clip"></i>
             Your Terata</a>
+        <a href="/startbattle" th:classappend="${currentpage == 'startbattle'} ? 'nav-link-current' : 'nav-link-visitable'">
+            <i class="fa-solid fa-shield"></i>
+            Start Battle</a>
         <a href="/user/create" th:classappend="${currentpage == 'create'} ? 'nav-link-current' : 'nav-link-visitable'">
             <i class="fa-solid fa-circle-plus"></i>
             Create a Teras</a>
-
+        <a href="/tournament/config" th:classappend="${currentpage == 'tournament'} ? 'nav-link-current' : 'nav-link-visitable'">
+            <i class="fa-solid fa-users"></i>
+            Begin Tournament</a>
+        <a href="/campaign" th:classappend="${currentpage == 'campaign'} ? 'nav-link-current' : 'nav-link-visitable'">
+            <i class="fa-solid fa-book-open-reader"></i>
+            Campaign</a>
     </nav>
 
 </th:block>

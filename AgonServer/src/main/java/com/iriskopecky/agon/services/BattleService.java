@@ -4,6 +4,7 @@ import com.iriskopecky.agon.data.Teras;
 import com.iriskopecky.agon.game.logic.Battle;
 import com.iriskopecky.agon.game.logic.BattleReplay;
 import com.iriskopecky.agon.game.logic.GameConfig;
+import com.iriskopecky.agon.game.logic.TerasGlobalData;
 import com.iriskopecky.agon.game.runners.RunnerBridge;
 import org.springframework.stereotype.Service;
 
@@ -52,22 +53,45 @@ public class BattleService {
         }
 
         //start the battle
+        Battle.Error encounteredError = null;
         Battle battle = new Battle(metaOld.config, bridges);
+        //get initial state about the battle
         BattleReplay.InitialState initial = battle.buildInitialState();
         ArrayList<BattleReplay.TickChanges> tickChanges = new ArrayList<>();
         Map<Long, BattleReplay.TerataTeam> teams = battle.buildInitialTeams();
+        ArrayList<Long> winners = null;
+        //check for errors in battle init
+        if (battle.hasErrored()) {
+            encounteredError = battle.getError();
+        }
 
-        int tick;
-        for (tick = 0; tick < MAX_TICKS; tick++) {
+        //run the battle ticks
+        int tick = 0;
+        for (; tick < MAX_TICKS && !battle.hasErrored(); tick++) {
             battle.tick();
             tickChanges.add(battle.buildTickUpdates());
+            //check for errors
+            if (battle.hasErrored()) {
+                encounteredError = battle.getError();
+                break;
+            }
+            //check for end conditions
             if (battle.checkEndConditions()) {
+                winners = battle.getWinningTeams();
                 break;
             }
         }
 
         //save the result
-        BattleReplay replay = new BattleReplay(initial, tickChanges, teams, tick, metaOld.config.width(), metaOld.config.height());
+        BattleReplay replay;
+        if (encounteredError == null) {
+            replay = new BattleReplay(initial, tickChanges, teams, tick, metaOld.config.width(), metaOld.config.height(), null, winners);
+        } else {
+            replay = new BattleReplay(initial, tickChanges, teams, tick, metaOld.config.width(), metaOld.config.height(),
+                    new BattleReplay.ErrorView(encounteredError.responsible().getName(), encounteredError.error(), encounteredError.responsibleMessage().toString()), winners);
+        }
+
+        //store that result
         BattleMeta meta = new BattleMeta(metaOld.config, battle, bridges, replay);
         battleMemory.put(id, meta);
     }

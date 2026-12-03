@@ -1,6 +1,7 @@
 package com.iriskopecky.agon.game.logic;
 
 import com.iriskopecky.agon.data.Teras;
+import com.iriskopecky.agon.game.Colors;
 import com.iriskopecky.agon.game.logic.GameBoard.Position;
 import com.iriskopecky.agon.game.runners.RunnerBridge;
 import com.iriskopecky.util.*;
@@ -31,6 +32,11 @@ public class Battle {
     private ArrayList<GlobalDataChange> teamChanges = null;
     private ArrayList<TerasChange> terasChanges = null;
     private ArrayList<String> killedThisTick = null;
+    //keep track of win conditions
+    private ArrayList<Map.Entry<Long, TerasGlobalData>> winningTeams;
+    private int tick;
+    //keep track of error conditions
+    private Error error; //null if no error has been encountered yet
 
     /**
      * Initialize the board to be ready for a fight.
@@ -41,6 +47,8 @@ public class Battle {
         this.config = config;
         this.board = new GameBoard(config);
         this.seededRandom = new Random(config.gameSeed());
+        winningTeams = null;
+        tick = 0;
 
         //handle portents
         portentsChanged = new ArrayList<>();
@@ -50,6 +58,9 @@ public class Battle {
 
         //handle players
         generateTeras(bridges);
+
+        //init errorMessage to the no-error state
+        error = null;
     }
 
     /**
@@ -57,8 +68,45 @@ public class Battle {
      * @return True if an end condition has been met, false otherwise.
      */
     public boolean checkEndConditions() {
-        //TODO replace with something better
-        return false;
+        ArrayList<Map.Entry<Long, TerasGlobalData>> surviving = new ArrayList<>();
+        //get all the teams still alive
+        for (Map.Entry<Long, TerasGlobalData> entries : globalData.entrySet()) {
+            TerasGlobalData data = entries.getValue();
+            //if this team has surviving teras, keep track of them.
+            if (data.surviving > 0) {
+                surviving.add(entries);
+            }
+        }
+
+        //if the game is not over yet, we have not reached an end condition.
+        if (tick < config.gameMaxDuration()) {
+            return false;
+        }
+
+        //at ths point the game is over, figure out who won.
+
+        if (surviving.isEmpty()) return true; //the game is over but there was no winner (draw)
+        //if only one team is alive, they win by default
+        if (surviving.size() == 1) {
+            winningTeams = surviving;
+        } else {
+            //else, rank by portents collected
+            int mostPortents = -1;
+            ArrayList<Map.Entry<Long, TerasGlobalData>> winners = new ArrayList<>();
+            for (Map.Entry<Long, TerasGlobalData> entry : surviving) {
+                //if we have a tie, add them to the list
+                if (entry.getValue().portents == mostPortents) {
+                    winners.add(entry);
+                } else if (entry.getValue().portents > mostPortents) { //else if we have a new winner
+                    mostPortents = entry.getValue().portents;
+                    winners.clear();
+                    winners.add(entry);
+                }
+            }
+            winningTeams = winners;
+        }
+
+        return true;
     }
 
     /**
@@ -100,6 +148,11 @@ public class Battle {
         result.killed.forEach((killed) -> {
             board.getGamePos(killed.getX(), killed.getY()).removeOccupyingTeras(killed);
             killedThisTick.add(killed.getUUID());
+            //tally the death in the scoreboard
+            TerasGlobalData data = globalData.get(killed.getTemplateId());
+            int prevAlive = data.surviving;
+            data.surviving = Math.max(data.surviving - 1, 0);
+            GlobalDataChange.updateGlobalChange(teamChanges, data.portents, data.portents, prevAlive, data.surviving, killed.getTemplateId());
         });
 
         //process regens
@@ -128,6 +181,9 @@ public class Battle {
 
         //distribute resources onto the map for the next tick
         distributePortents();
+
+        //move to the next tick
+        tick++;
     }
 
     /**
@@ -254,7 +310,8 @@ public class Battle {
                 //update teamwide portent counts
                 int before = globalData.get(teras.getTemplateId()).portents;
                 globalData.get(teras.getTemplateId()).portents++;
-                GlobalDataChange.updateGlobalChange(teamChanges, before, before + 1, teras.getTemplateId());
+                int alive = globalData.get(teras.getTemplateId()).surviving;
+                GlobalDataChange.updateGlobalChange(teamChanges, before, before + 1, alive, alive, teras.getTemplateId());
             }
         }
     }
@@ -357,6 +414,7 @@ public class Battle {
         //for each teras to move, process it
         for (ServerTeras teras : wrapper.terasPendingMove()) {
             Move move = teras.move();
+
             //if the user gave an invalid move, skip their turn
             if (move == null || move.moveDirection() == null) {
                 continue;
@@ -404,7 +462,7 @@ public class Battle {
             int meleeDamage = teras.getCurrentMeleeDamage();
             int meleeRange = teras.getCurrentMeleeRange();
             int regenAmount = teras.getCurrentRegen();
-            TickEndState state = new TickEndState(portents, health, maxHealth, viewDist, meleeDamage, meleeRange, regenAmount);
+            TickEndState state = new TickEndState(portents, health, maxHealth, viewDist, meleeDamage, meleeRange, regenAmount, teras.getX(), teras.getY());
             //send the package to the teras
             teras.tickEndState(state);
         }
@@ -415,6 +473,8 @@ public class Battle {
      */
     private void generateTeras(ArrayList<RunnerBridge> bridges) {
         players = new ArrayList<>();
+        //prep storage of per-team global data
+        globalData = new HashMap<>();
         //for every teras type, generate serverTeras
         for (int terasIndex = 0; terasIndex < config.competitors().size(); terasIndex++) {
             //get the template and the associated data.
@@ -429,27 +489,28 @@ public class Battle {
                 //if the board is big enough to fit the teras
                 if (pos != null) {
                     //create the teras
-                    ServerTeras teras = new ServerTeras(config, templateTeras, pos.getCoords(), bridge);
+                    ServerTeras teras = new ServerTeras(config, templateTeras, pos.getCoords(), bridge, this);
                     players.add(teras);
                     pos.addOccupyingTeras(teras);
                     //inform it of its initial state intel
                     teras.initialize(new InitialState(config.startingHealth(), config.baseMeleeDamage(),
                             config.defaultMeleeRange(), config.defaultViewDist(), config.startingPortents(),
                             config.width(), config.height(), config.competitors().size() - 1,
-                            config.baseRegen(), config.attackCritMult(), config.defenseCritMult()));
+                            config.baseRegen(), config.attackCritMult(), config.defenseCritMult(),
+                            teras.getX(), teras.getY(), seededRandom));
                 } else {
                     //TODO error handling
                 }
             }
-        }
-
-        //prep storage of per-team global data
-        globalData = new HashMap<>();
-        //for every team
-        for (Teras teras : config.competitors()) {
-            //TODO this is where we need to implement better team color selection. Reference the README.md for info.
-            String randomColor = String.format("#%06X", seededRandom.nextInt(0x1000000));
-            globalData.put(teras.getId(), new TerasGlobalData(config.startingPortents(), teras.getIconUrl(), randomColor));
+            //generate global data for this team
+            //generate a color either in order of the predefined colors or random if we ran out.
+            String color;
+            if (terasIndex > Colors.values().length - 1) {
+                color = Colors.getRandom(seededRandom);
+            } else {
+                color = Colors.values()[terasIndex].getHex();
+            }
+            globalData.put(templateTeras.getId(), new TerasGlobalData(config.startingPortents(), templateTeras.getIconUrl(), color, numToGenerate, templateTeras.getName()));
         }
     }
 
@@ -539,7 +600,7 @@ public class Battle {
         //get global data change
         ArrayList<BattleReplay.TickChanges.TeamChange> updatedTeams = new ArrayList<>();
         for (GlobalDataChange change : teamChanges) {
-            updatedTeams.add(new BattleReplay.TickChanges.TeamChange(change.prevPortents, change.afterPortents, change.id));
+            updatedTeams.add(new BattleReplay.TickChanges.TeamChange(change.prevPortents, change.afterPortents, change.prevAlive, change.afterAlive, change.id));
         }
 
         //get teras changes
@@ -559,10 +620,35 @@ public class Battle {
         //for every team, store a view of them.
         for (Map.Entry<Long, TerasGlobalData> data : globalData.entrySet()) {
             BattleReplay.TerataTeam team = new BattleReplay.TerataTeam(data.getValue().portents,
-                    data.getValue().imageUrl, data.getValue().color);
+                    data.getValue().imageUrl, data.getValue().color, data.getValue().teamName, data.getValue().surviving);
             output.put(data.getKey(), team);
         }
         return output;
+    }
+
+    public ArrayList<Long> getWinningTeams() {
+        if (winningTeams == null) return null;
+
+        ArrayList<Long> toReturn = new ArrayList<>();
+        for (Map.Entry<Long, TerasGlobalData> team : winningTeams) {
+            toReturn.add(team.getKey());
+        }
+        return toReturn;
+    }
+
+    /**
+     * Helper to facilitate passing of errors to the battle from the runnerBridge.
+     */
+    public void reportError(String error, Teras teras, Message message) {
+        this.error = new Error(teras, error, message);
+    }
+
+    public boolean hasErrored() {
+        return this.error != null;
+    }
+
+    public Error getError() {
+        return this.error;
     }
 
     /**
@@ -585,6 +671,12 @@ public class Battle {
     record MeleeAttackReturn(
             Set<ServerTeras> killed,
             List<PendingFightResult> results
+    ) {}
+
+    public record Error(
+            Teras responsible,
+            String error,
+            Message responsibleMessage
     ) {}
 
     static class PortentsChangedPosition {
@@ -617,23 +709,28 @@ public class Battle {
         public long id;
         public int prevPortents;
         public int afterPortents;
-        public GlobalDataChange(long id, int prevPortents, int afterPortents) {
+        public int prevAlive;
+        public int afterAlive;
+        public GlobalDataChange(long id, int prevPortents, int afterPortents, int prevAlive, int afterAlive) {
             this.id = id;
             this.prevPortents = prevPortents;
             this.afterPortents = afterPortents;
+            this.prevAlive = prevAlive;
+            this.afterAlive = afterAlive;
         }
 
-        public static void updateGlobalChange(ArrayList<GlobalDataChange> list, int before, int after, long id) {
+        public static void updateGlobalChange(ArrayList<GlobalDataChange> list, int beforePortents, int afterPortents, int beforeAlive, int afterAlive, long id) {
             //check if this position has been visited before
             boolean found = false;
             for (GlobalDataChange change : list) {
                 if (change.id == id) {
-                    change.afterPortents = after;
+                    change.afterPortents = afterPortents;
+                    change.afterAlive = afterAlive;
                     found = true;
                 }
             }
             if (!found) {
-                list.add(new GlobalDataChange(id, before, after));
+                list.add(new GlobalDataChange(id, beforePortents, afterPortents, beforeAlive, afterAlive));
             }
         }
     }

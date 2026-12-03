@@ -9,7 +9,9 @@ public record BattleReplay(
     Map<Long, TerataTeam> teams,
     int numTicks,
     int boardWidth,
-    int boardHeight
+    int boardHeight,
+    ErrorView error,
+    ArrayList<Long> winnerIds
 ) {
     public record InitialState(
             ArrayList<InitialPortents> initialPortents,
@@ -32,7 +34,7 @@ public record BattleReplay(
             ArrayList<String> killed
     ) {
         public record PortentChange(int before, int after, int x, int y) {};
-        public record TeamChange(int prevPortents, int afterPortents, long teamId) {};
+        public record TeamChange(int prevPortents, int afterPortents, int prevAlive, int afterAlive, long teamId) {};
         public record TerasChange(
                 String uuid,
                 int newX,
@@ -47,7 +49,9 @@ public record BattleReplay(
     public record TerataTeam(
             int portents,
             String imageUrl,
-            String teamColor
+            String teamColor,
+            String terasName,
+            int alive
     ) { }
     public record FreshTeras(
             long teamId,
@@ -60,5 +64,10 @@ public record BattleReplay(
     public record GeneratorTile(
             int x,
             int y
+    ) {}
+    public record ErrorView(
+            String causingTerasName,
+            String errorInfo,
+            String causingMessage
     ) {}
 }

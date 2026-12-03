@@ -13,13 +13,30 @@ import java.util.HashMap;
 public class RunnerMain {
 
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         //make comms bridge
         PrintStream out = System.out;
         System.setOut(System.err); //ensure contestants cannot message to our comms bridge.
         JsonMapper mapper = JsonMapper.builder().build();
         BufferedReader input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
 
+        //handle errors if they come up
+        try {
+            runner(out, mapper, input, args);
+        } catch (Exception e) {
+            StringBuilder errorInfo = new StringBuilder(e.toString());
+            errorInfo.append("\nStack Trace:\n");
+            for (StackTraceElement elem : e.getStackTrace()) {
+                errorInfo.append(elem.toString()).append("\n");
+            }
+            Response response = new Response(null, Response.ResponseType.ERROR, errorInfo.toString());
+            out.println(mapper.writeValueAsString(response));
+            out.flush();
+        }
+    }
+
+
+    static void runner(PrintStream out, JsonMapper mapper, BufferedReader input, String[] args) throws Exception {
         //get the teras class
         String terasClassName = args[0];
         Class<?> unknownClass = Class.forName(terasClassName);

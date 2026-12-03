@@ -115,6 +115,7 @@ public class GameBoard {
          * Get the occupant of this position.
          */
         public ServerTeras getOccupant() {
+            if (occupyingTeras.isEmpty()) return null;
             return occupyingTeras.getFirst();
         }
 

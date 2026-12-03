@@ -16,18 +16,43 @@
 <th:block th:replace="~{fragments/mainHeader :: bodyBlock}"></th:block>
 
 <div id="battle-content" class="frostedLayer appContent">
-    <canvas id="battle-canvas"></canvas>
-    <div id="battle-scrubber">
-        <div id="tps-container">
-            <label for="ticks-per-second">Ticks/Second</label>
-            <input id="ticks-per-second" type="number" step="0.1" placeholder="#" value="1">
+    <div id="battle-viewer">
+        <canvas id="battle-canvas"></canvas>
+        <div id="battle-scrubber">
+            <div id="tps-container">
+                <label for="ticks-per-second">Ticks/Second</label>
+                <input id="ticks-per-second" type="number" step="0.1" placeholder="#" value="1">
+            </div>
+            <button id="prev-fast-button" onclick="fastTickReverse()"><i class="fa-solid fa-angles-left"></i></button>
+            <button id="prev-tick-button" onclick="tickReverse()"><i class="fa-solid fa-angle-left"></i></button>
+            <div id="play-pause-container">
+                <button id="pause-button" onclick="pause()" style="display: none;"><i class="fa-solid fa-pause"></i></button>
+                <button id="play-button" onclick="play()"><i class="fa-solid fa-play"></i></button>
+            </div>
+            <button id="next-tick-button" onclick="tickForward()"><i class="fa-solid fa-angle-right"></i></button>
+            <button id="fullscreen-button" onclick="fullscreen()"><i class="fa-solid fa-expand"></i></button>
         </div>
-        <button id="prev-tick-button" onclick="tickReverse()"><i class="fa-solid fa-angle-left"></i></button>
-        <div id="play-pause-container">
-            <button id="pause-button" onclick="pause()" style="display: none;"><i class="fa-solid fa-pause"></i></button>
-            <button id="play-button" onclick="play()"><i class="fa-solid fa-play"></i></button>
+    </div>
+    <div id="battle-info-panel">
+        <div id="error-panel" style="display: none;">
+            <h3>Error Encountered</h3>
+            <div id="causing-teras-section">
+                <h6>Causing Teras: </h6>
+                <h6 id="causing-teras"></h6>
+            </div>
+            <h6>Error Info & Stack Trace</h6>
+            <p id="error-info" style="white-space: pre-wrap"></p>
+            <h6>Causing Server Message To Teras</h6>
+            <p id="errored-message"></p>
         </div>
-        <button id="next-tick-button" onclick="tickForward()"><i class="fa-solid fa-angle-right"></i></button>
+        <div id="side-by-side-panel">
+            <div id="scoreboard-panel">
+
+            </div>
+            <div id="selector-panel">
+
+            </div>
+        </div>
     </div>
 </div>
 

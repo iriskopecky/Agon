@@ -70,6 +70,18 @@ function play() {
     document.getElementById("play-button").style.display = "none";
 }
 
+function fullscreen() {
+    const battleViewer = document.getElementById("battle-viewer");
+    if (battleViewer.classList.contains("fullscreen")) {
+        battleViewer.classList.remove("fullscreen");
+    } else {
+        battleViewer.classList.add("fullscreen");
+    }
+    resizeCanvas();
+    centerCamera();
+    drawCurrentFrame();
+}
+
 function tick() {
     if (!paused) {
         tickForward();
@@ -84,6 +96,7 @@ function tick() {
 function tickForward() {
     //if at the end, do nothing
     if (currentTick >= numTicks - 1) {
+        pause();
         return;
     }
 
@@ -112,6 +125,15 @@ function tickReverse() {
 
     //redraw everything
     drawCurrentFrame();
+}
+
+/**
+ * Move tickspeed ticks backward
+ */
+function fastTickReverse() {
+    for (let i = 0; i < tickSpeed; i++) {
+        tickReverse();
+    }
 }
 
 /**
@@ -158,8 +180,10 @@ function applyTickChange(forward, change) {
         const team = currentFrame.teamMap[teamChange.teamId];
         if (forward) { //if going forward in time
             team.portents = teamChange.afterPortents;
+            team.alive = teamChange.afterAlive;
         } else { //if going backward in time
-            team.portents = teamChange.beforePortents;
+            team.portents = teamChange.prevPortents;
+            team.alive = teamChange.prevAlive;
         }
     }
 
@@ -234,6 +258,25 @@ function buildFirstFrame() {
     }
     numTicks = battleData.numTicks;
     tickChanges = battleData.changes;
+    handleErrors();
+    initScoreboard();
+}
+
+/**
+ * Handle errors that occured while running the battle if necessary
+ */
+function handleErrors() {
+    let errors = battleData.error;
+    //if an error occured
+    if (errors !== undefined && errors !== null) {
+        console.log("The battle encountered an error. I'll log it here as well as on the screen for posterity's sake >:3");
+        console.log(battleData.error);
+        document.getElementById("causing-teras").textContent = errors.causingTerasName;
+        document.getElementById("error-info").textContent = errors.errorInfo;
+        document.getElementById("errored-message").textContent = errors.causingMessage;
+        //display the error panel
+        document.getElementById("error-panel").style.display = "block";
+    }
 }
 
 /**
@@ -301,6 +344,9 @@ function drawCurrentFrame() {
 
     //draw terata onto the map
     drawTerata();
+
+    //draw scoreboard
+    drawScoreboard();
 
     context.restore();
 }
@@ -381,5 +427,75 @@ function drawTerata() {
         if (alive) {
             context.drawImage(image, x, y, terasSize, terasSize);
         }
+    }
+}
+
+/**
+ * Initialize the scoreboard
+ */
+function initScoreboard() {
+    const scoreboardContainer = document.getElementById("scoreboard-panel");
+    for (const [id, team] of Object.entries(currentFrame.teamMap)) {
+        //get data
+        let portents = team.portents;
+        let color = team.teamColor;
+        let teamName = team.terasName;
+        let alive = team.alive;
+        //create the root elem
+        const teamElem = document.createElement("div");
+        teamElem.setAttribute("team-id", id);
+        teamElem.classList.add("scoreboard-team");
+        //create the child name elem
+        const nameElem = document.createElement("h6");
+        nameElem.textContent = teamName;
+        nameElem.style.color = color;
+        nameElem.classList.add("scoreboard-team-name");
+        teamElem.append(nameElem);
+        //create the child portents elem
+        const portentsElem = document.createElement("p");
+        portentsElem.textContent = "Portents: " + portents;
+        portentsElem.style.color = color;
+        portentsElem.classList.add("scoreboard-team-portents");
+        teamElem.append(portentsElem);
+        //create the child alive elem
+        const aliveElem = document.createElement("p");
+        aliveElem.textContent = "Alive: " + alive;
+        aliveElem.style.color = color;
+        aliveElem.classList.add("scoreboard-team-alive");
+        teamElem.append(aliveElem);
+        //add to the scoreboard
+        scoreboardContainer.append(teamElem);
+        //check winners
+        if (battleData.winnerIds !== undefined && battleData.winnerIds !== null) {
+            if (battleData.winnerIds.includes(Number(id))) {
+                nameElem.style.fontWeight = "bold";
+                nameElem.style.fontStyle = "italic";
+                portentsElem.style.fontWeight = "bold";
+                portentsElem.style.fontStyle = "italic";
+                aliveElem.style.fontWeight = "bold";
+                aliveElem.style.fontStyle = "italic";
+            }
+        }
+    }
+}
+
+/**
+ * Draw the current scoreboard
+ */
+function drawScoreboard() {
+    const scoreboardContainer = document.getElementById("scoreboard-panel");
+    let count = 0;
+    for (const [id, team] of Object.entries(currentFrame.teamMap)) {
+        //get data
+        let portents = team.portents;
+        let alive = team.alive;
+        //get the root elem
+        const teamElem = scoreboardContainer.getElementsByClassName("scoreboard-team")[count];
+        //create the child name elem
+        const portentsElem = teamElem.getElementsByClassName("scoreboard-team-portents")[0];
+        const aliveElem = teamElem.getElementsByClassName("scoreboard-team-alive")[0];
+        aliveElem.textContent = "Alive: " + alive;
+        portentsElem.textContent = "Portents: " + portents;
+        count++;
     }
 }

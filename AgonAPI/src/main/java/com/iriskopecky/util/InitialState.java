@@ -1,5 +1,7 @@
 package com.iriskopecky.util;
 
+import java.util.Random;
+
 public record InitialState(
         int maxHealth,
         int meleeDamage,
@@ -11,6 +13,9 @@ public record InitialState(
         int enemyTeams,
         int healthRegenOnRequest,
         float attackCritMult,
-        float defenseCritMult
+        float defenseCritMult,
+        int posX,
+        int posY,
+        Random random
 ) {
 }

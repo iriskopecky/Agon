@@ -1,8 +1,5 @@
 # To Do List
 * Finish the game system
-  * End condition/winners (entire enemy team killed, most portents collected at the end of the game otherwise)
-  * Better selection of team colors (Go through a predefined list of colors, and when that runs out, go random)
-  * Refactor runnerUUID to be a general uuid for that teras instance (light work)
   * Better implementation of user-defined team (read: per-teras if they're fancy) identifier (separate from uuid)
   * Reproduction
   * Additional action options
@@ -18,9 +15,7 @@
       * This requires rendering the same frame repeatedly and animating between for the current tick, which we wanted to do anyway
         * Frame interpolation
   * Teras selector (view detailed info on the teras, ie the team, its health, and stats like kills or portents collected individually) - this can go under the game canvas itself, selected when you click on a teras
-  * Game state display (scoreboard basically) - this can go under the game canvas itself
   * Mouse pan and zoom
-  * Full screen the game canvas toggle
   * A loading indicator while the battle takes place.
 * Campaign
   * Design the campaign interface/pages.

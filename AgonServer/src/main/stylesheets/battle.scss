@@ -1,5 +1,8 @@
 @use 'constants' as vars;
 
+#battle-content:has(#battle-viewer.fullscreen) {
+  backdrop-filter: none !important;
+}
 #battle-content {
   display: flex;
   flex-flow: column;
@@ -7,35 +10,111 @@
   padding-top: 2em;
   justify-content: start;
   gap: 2em;
-  #battle-canvas {
-    width: 100%;
-    height: 60vh;
-  }
-  #battle-scrubber {
-    height: 7vh;
-    width: 80%;
+  padding-bottom: 2em;
+  #battle-viewer {
     display: flex;
-    flex-flow: row;
+    flex-flow: column;
     align-items: center;
-    justify-content: center;
+    justify-content: start;
     gap: 2em;
-    #tps-container {
+    height: 75vh;
+    padding-top: 1vh;
+    padding-bottom: 1vh;
+    #battle-canvas {
+      width: 100%;
+      height: 0;
+      min-height: 0;
+      flex: 1 1 0;
+      display: block;
+      z-index: 10000;
+    }
+    #battle-scrubber {
+      flex: 0 0 7vh;
+      width: 80%;
       display: flex;
       flex-flow: row;
       align-items: center;
       justify-content: center;
-      gap: 1em;
-      #ticks-per-second {
-        width: 75px;
+      gap: 2em;
+      z-index: 10000;
+      #tps-container {
+        display: flex;
+        flex-flow: row;
+        align-items: center;
+        justify-content: center;
+        gap: 1em;
+        #ticks-per-second {
+          width: 75px;
+        }
+      }
+      button {
+        border: none !important;
+        padding: 0 !important;
+        color: vars.$secondary !important;
+      }
+      button:hover, button:focus, button:active {
+        background: transparent !important;
       }
     }
-    button {
-      border: none !important;
-      padding: 0 !important;
-      color: vars.$secondary !important;
+    &.fullscreen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 9999;
+      width: 99vw;
+      height: 98dvh;
+      background: rgba(vars.$primary, 90%);
     }
-    button:hover, button:focus, button:active {
-      background: transparent !important;
+  }
+  #battle-info-panel {
+    width: 80%;
+    display: flex;
+    flex-flow: column;
+    align-items: center;
+    justify-content: start;
+    gap: 4em;
+    #error-panel {
+      width: 100%;
+      display: flex;
+      flex-flow: column;
+      align-items: start;
+      justify-content: start;
+      gap: 1em;
+      #causing-teras-section {
+        width: 100%;
+        display: flex;
+        flex-flow: row;
+        align-items: center;
+        justify-content: start;
+        gap: 2em;
+      }
+    }
+    #side-by-side-panel {
+      display: flex;
+      flex-flow: row;
+      align-items: start;
+      justify-content: start;
+      width: 100%;
+      min-height: 20hv;
+      gap: 5em;
+      #scoreboard-panel {
+        flex: 1;
+        display: flex;
+        flex-flow: column;
+        align-items: start;
+        justify-content: start;
+        gap: 1em;
+        .scoreboard-team {
+          width: 100%;
+          display: flex;
+          flex-flow: row;
+          align-items: center;
+          justify-content: start;
+          gap: 3em;
+        }
+      }
     }
   }
 }
