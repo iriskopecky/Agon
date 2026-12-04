@@ -73,7 +73,12 @@ public class StartBattleController {
         }
 
         //build the GameConfig
-        GameConfig config = new GameConfig(requestBody.width, requestBody.height, terata, terataCount, requestBody.health, requestBody.seed, requestBody.generatorRadius, requestBody.generatorLifetime, requestBody.globalPortentsPerTick, requestBody.generatorPortentsPerTick, requestBody.viewDist, requestBody.meleeRange, requestBody.viewBoostDuration, requestBody.viewBoostValue, requestBody.regen, requestBody.meleeDamage, requestBody.attackCrit, requestBody.defenseCrit, requestBody.startingPortents, requestBody.gameMaxTicks);
+        GameConfig config = new GameConfig(requestBody.width, requestBody.height, terata, terataCount,
+                requestBody.health, requestBody.seed, requestBody.generatorRadius, requestBody.generatorLifetime,
+                requestBody.globalPortentsPerTick, requestBody.generatorPortentsPerTick, requestBody.viewDist,
+                requestBody.meleeRange, requestBody.viewBoostDuration, requestBody.viewBoostValue, requestBody.regen,
+                requestBody.meleeDamage, requestBody.attackCrit, requestBody.defenseCrit, requestBody.startingPortents,
+                requestBody.gameMaxTicks, requestBody.portentsToReproduce, requestBody.reproductionRecoveryTime);
 
         //start the battle.
         String battleId = battleService.prepBattle(config);
@@ -103,7 +108,9 @@ public class StartBattleController {
         int generatorPortentsPerTick,
         int generatorRadius,
         int generatorLifetime,
-        int gameMaxTicks
+        int gameMaxTicks,
+        int portentsToReproduce,
+        int reproductionRecoveryTime
     ) {}
 
     public record TerasPair(

@@ -18,6 +18,7 @@ public class ServerTeras {
     private final JsonMapper mapper;
     private final long templateId;
     private final Battle battle;
+    private final Teras teras;
 
     //store game data
     private final int maxHealth;
@@ -33,6 +34,8 @@ public class ServerTeras {
     private int currentRegen;
     private final int baseMeleeDamage;
     private int currentMeleeDamage;
+    private final int maxReproduceRecoveryTime;
+    private int currentRecoveryTimer;
 
     public ServerTeras(GameConfig config, Teras templateTeras, Coord startingPos, RunnerBridge bridge, Battle battle) {
         //handle messaging the runner
@@ -56,6 +59,8 @@ public class ServerTeras {
         this.templateId = templateTeras.getId();
         this.baseMeleeDamage = config.baseMeleeDamage();
         this.currentMeleeDamage = baseMeleeDamage;
+        this.maxReproduceRecoveryTime = config.reproductionRecoveryTime();
+        this.teras = templateTeras;
     }
 
     /**
@@ -203,6 +208,27 @@ public class ServerTeras {
         return this.getPos().getY();
     }
 
+    /**
+     * Returns whether this teras is currently reproducing
+     */
+    public boolean isReproducing() {
+        return currentRecoveryTimer != 0;
+    }
+
+    /**
+     * Mark this teras as reproducing.
+     */
+    public void setReproducing() {
+        currentRecoveryTimer = maxReproduceRecoveryTime;
+    }
+
+    /**
+     * Reduce the reproducing timer on this teras.
+     */
+    public void tickDownReproduction() {
+        currentRecoveryTimer = Math.max(0, currentRecoveryTimer - 1);
+    }
+
 
 
 
@@ -259,5 +285,13 @@ public class ServerTeras {
 
     public String getUUID() {
         return uuid;
+    }
+
+    public RunnerBridge getBridge() {
+        return bridge;
+    }
+
+    public Teras getTeras() {
+        return teras;
     }
 }

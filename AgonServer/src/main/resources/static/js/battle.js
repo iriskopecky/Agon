@@ -217,6 +217,26 @@ function applyTickChange(forward, change) {
             }
         }
     }
+
+    //handle spawns
+    for (const spawn of change.spawned) {
+        const uuid = spawn.uuid;
+        let found = false;
+        for (const teras of currentFrame.terata) {
+            if (uuid === teras.uuid) {
+                found = true;
+                if (forward) { //if we should mark this one as dead
+                    teras.alive = true;
+                } else { //if we should clear the dead status
+                    teras.alive = false;
+                }
+                break;
+            }
+        }
+        if (!found) {
+            currentFrame.terata.push(spawn);
+        }
+    }
 }
 
 

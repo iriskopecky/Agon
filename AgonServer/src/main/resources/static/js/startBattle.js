@@ -44,6 +44,8 @@ function startBattle() {
     let generatorRadius = document.getElementById("generator-radius-input").valueAsNumber;
     let generatorLifetime = document.getElementById("generator-lifetime-input").valueAsNumber;
     let gameLifetime = document.getElementById("game-max-ticks-input").valueAsNumber;
+    let reproductionPortents = document.getElementById("reproduction-cost-input").valueAsNumber;
+    let reproductionRecovery = document.getElementById("reproduction-recovery-input").valueAsNumber;
     //send request
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
     const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
@@ -73,7 +75,9 @@ function startBattle() {
             generatorPortentsPerTick: generatorPortentsPerTick,
             generatorRadius: generatorRadius,
             generatorLifetime: generatorLifetime,
-            gameMaxTicks: gameLifetime
+            gameMaxTicks: gameLifetime,
+            portentsToReproduce: reproductionPortents,
+            reproductionRecoveryTime: reproductionRecovery
         })
     }).then(response => {
         if (response.ok) {

@@ -31,7 +31,8 @@ public record BattleReplay(
             ArrayList<GeneratorTile> prevGenerators,
             ArrayList<TeamChange> teamChanges,
             ArrayList<TerasChange> terasChanges,
-            ArrayList<String> killed
+            ArrayList<String> killed,
+            ArrayList<FreshTeras> spawned
     ) {
         public record PortentChange(int before, int after, int x, int y) {};
         public record TeamChange(int prevPortents, int afterPortents, int prevAlive, int afterAlive, long teamId) {};

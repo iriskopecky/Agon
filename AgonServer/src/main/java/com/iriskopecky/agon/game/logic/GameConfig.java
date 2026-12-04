@@ -25,5 +25,7 @@ public record GameConfig(
         float attackCritMult,
         float defenseCritMult,
         int startingPortents,
-        int gameMaxDuration
+        int gameMaxDuration,
+        int portentsToReproduce,
+        int reproductionRecoveryTime
 ) {}

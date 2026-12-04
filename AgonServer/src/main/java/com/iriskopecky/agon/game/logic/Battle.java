@@ -32,11 +32,14 @@ public class Battle {
     private ArrayList<GlobalDataChange> teamChanges = null;
     private ArrayList<TerasChange> terasChanges = null;
     private ArrayList<String> killedThisTick = null;
+    private ArrayList<BattleReplay.FreshTeras> spawned;
     //keep track of win conditions
     private ArrayList<Map.Entry<Long, TerasGlobalData>> winningTeams;
     private int tick;
     //keep track of error conditions
     private Error error; //null if no error has been encountered yet
+    //keep track of the teras pending mate
+    private ArrayList<MatePair> pairsPendingReproduction;
 
     /**
      * Initialize the board to be ready for a fight.
@@ -58,6 +61,7 @@ public class Battle {
 
         //handle players
         generateTeras(bridges);
+        pairsPendingReproduction = new ArrayList<>();
 
         //init errorMessage to the no-error state
         error = null;
@@ -120,6 +124,7 @@ public class Battle {
         terasChanges = new ArrayList<>();
         killedThisTick = new ArrayList<>();
         portentsChanged = new ArrayList<>();
+        spawned = new ArrayList<>();
 
         //move the generator if necessary
         if (ticksTillGeneratorChange <= 0) {
@@ -168,7 +173,8 @@ public class Battle {
         processMoves(parsedActions);
 
         //reproduction stage
-        //TODO implement, not necessary for preliminary tests
+        offerReproduction();
+        handlePendingMates();
 
         //spend resource check stage
         //TODO implement, not necessary for preliminary tests
@@ -353,24 +359,29 @@ public class Battle {
             //handle the crit mechanic
             boolean critHit = false;
             boolean critDefense = false;
-            //get the attack and defense options chosen by either side
-            Attack attackWrapper = attacker.attack(ViewWrapperUtils.genTerasView(defender));
-            Defense defenseWrapper = defender.defend(ViewWrapperUtils.genTerasView(attacker));
-            AttackType attack = attackWrapper == null ? null : attackWrapper.attack();
-            DefenseType defense = defenseWrapper == null ? null : defenseWrapper.defense();
-            if (attack == null && defense == null) {
-                continue;
-            }
-            //decide if anybody got a critical defense or a critical hit
-            if (attack == null || (attack == AttackType.PIERCE && defense == DefenseType.DEFLECT
-                    || attack == AttackType.SLASH && defense == DefenseType.SHIELD
-                    || attack == AttackType.BLUDGEON && defense == DefenseType.DODGE)) {
-                critDefense = true;
-            }
-            if (defense == null || (attack == AttackType.BLUDGEON && defense == DefenseType.SHIELD
-                    || attack == AttackType.SLASH && defense == DefenseType.DEFLECT
-                    || attack == AttackType.PIERCE && defense == DefenseType.DODGE)) {
+            //crit hit against reproducing defenders
+            if (defender.isReproducing()) {
                 critHit = true;
+            } else {
+                //get the attack and defense options chosen by either side
+                Attack attackWrapper = attacker.attack(ViewWrapperUtils.genTerasView(defender));
+                Defense defenseWrapper = defender.defend(ViewWrapperUtils.genTerasView(attacker));
+                AttackType attack = attackWrapper == null ? null : attackWrapper.attack();
+                DefenseType defense = defenseWrapper == null ? null : defenseWrapper.defense();
+                if (attack == null && defense == null) {
+                    continue;
+                }
+                //decide if anybody got a critical defense or a critical hit
+                if (attack == null || (attack == AttackType.PIERCE && defense == DefenseType.DEFLECT
+                        || attack == AttackType.SLASH && defense == DefenseType.SHIELD
+                        || attack == AttackType.BLUDGEON && defense == DefenseType.DODGE)) {
+                    critDefense = true;
+                }
+                if (defense == null || (attack == AttackType.BLUDGEON && defense == DefenseType.SHIELD
+                        || attack == AttackType.SLASH && defense == DefenseType.DEFLECT
+                        || attack == AttackType.PIERCE && defense == DefenseType.DODGE)) {
+                    critHit = true;
+                }
             }
             //calculate the damage to deal
             int baseDamage = attacker.getCurrentMeleeDamage();
@@ -438,6 +449,120 @@ public class Battle {
             TerasChange.updateTerasChange(terasChanges, oldPos.getX(), oldPos.getY(),
                     newPos.getX(), newPos.getY(), teras.getCurrentHealth(), teras.getCurrentHealth(), teras.getUUID());
         }
+    }
+
+    /**
+     * Find all teras that can reproduce, offer them the chance, and then handle it.
+     */
+    private void offerReproduction() {
+        ArrayList<ServerTeras> toProcess = new ArrayList<>(players);
+
+        while (!toProcess.isEmpty()) {
+            ServerTeras current = toProcess.getLast();
+            ArrayList<ServerTeras> neighbors = neighbors(current);
+
+            //filter for viable matches.
+            List<ServerTeras> compatible = neighbors.stream()
+                    .filter((potential) -> !potential.isReproducing())
+                    .toList();
+            //if there are no viable matches, this teras doesn't get the choice to mate.
+            if (compatible.isEmpty()) {
+                toProcess.removeLast();
+                continue;
+            }
+
+            int portents = globalData.get(current.getTemplateId()).portents;
+
+            //for every possible option, see if they can mate and allow them to do so if desired.
+            for (ServerTeras mateOption : compatible) {
+                boolean currentChoice = current.shouldMate(ViewWrapperUtils.genTerasView(mateOption), new PortentState(portents));
+                boolean optionChoice = mateOption.shouldMate(ViewWrapperUtils.genTerasView(current), new PortentState(portents));
+                //if they should mate
+                if (currentChoice && optionChoice) {
+                    current.setReproducing();
+                    mateOption.setReproducing();
+                    MatePair pair = new MatePair(current, mateOption);
+                    pairsPendingReproduction.add(pair);
+                    toProcess.remove(mateOption);
+                    break;
+                }
+            }
+
+            //remove this teras (and if it is in a mating pair, we removed the other already) from consideration.
+            toProcess.remove(current);
+        }
+    }
+
+    /**
+     * Get all teras within one tile of this one.
+     * @param teras The teras to search around.
+     * @return A list of neighbors
+     */
+    private ArrayList<ServerTeras> neighbors(ServerTeras teras) {
+        ArrayList<ServerTeras> neighbors = new ArrayList<>();
+        Position terasPos = board.getGamePos(teras.getX(), teras.getY());
+
+        //for each adjacent tile, get any teras within
+        for (Move.Direction dir : Move.Direction.values()) {
+            Position adjacent = terasPos.offset(dir, 1, board);
+            if (adjacent.isPositionOccupied()) {
+                neighbors.addAll(adjacent.getOccupyingTeras());
+            }
+        }
+
+        return neighbors;
+    }
+
+    private void handlePendingMates() {
+        ArrayList<MatePair> toRemove = new ArrayList<>();
+        //for each mating pair, check if they're done
+        for (MatePair pair : pairsPendingReproduction) {
+            ServerTeras first = pair.first;
+            ServerTeras second = pair.second;
+            boolean atLeastOneDone = !first.isReproducing() && !second.isReproducing();
+            //if at least one is done, remove the mating pair and spawn a new one.
+            if (atLeastOneDone) {
+                toRemove.add(pair);
+                Position spawnPos;
+                //find a position to spawn the new teras nearby
+                Position pos1 = findCloseEmptyPosition(board.getGamePos(first.getX(), first.getY()));
+                if (pos1 == null) { //the first one had nothing adjacent
+                    Position pos2 = findCloseEmptyPosition(board.getGamePos(second.getX(), second.getY()));
+                    if (pos2 == null) { //the second had nothing adjacent: can't spawn it.
+                        continue;
+                    } else {
+                        spawnPos = pos2;
+                    }
+                } else {
+                    spawnPos = pos1;
+                }
+                //spawn a new ServerTeras
+                ServerTeras offspring = new ServerTeras(config, first.getTeras(), spawnPos.getCoords(), first.getBridge(), this);
+                spawnPos.addOccupyingTeras(offspring);
+                players.add(offspring);
+                spawned.add(new BattleReplay.FreshTeras(offspring.getTemplateId(), offspring.getCurrentHealth(),
+                        spawnPos.getX(), spawnPos.getY(), offspring.getUUID(), true));
+
+            }
+        }
+        //remove all pairs that finished their mating process
+        pairsPendingReproduction.removeAll(toRemove);
+    }
+
+    /**
+     * Find a nearby empty position
+     * @param start The position to start from.
+     * @return A position that is empty or null if none exist.
+     */
+    private Position findCloseEmptyPosition(Position start) {
+        for (Move.Direction dir : Move.Direction.values()) {
+            Position test = start.offset(dir, 1, board);
+            if (!test.isPositionOccupied()) {
+                return test;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -609,7 +734,7 @@ public class Battle {
             terataChanged.add(new BattleReplay.TickChanges.TerasChange(change.uuid, change.afterX, change.afterY, change.prevX, change.prevY, change.prevHealth, change.afterHealth));
         }
 
-        return new BattleReplay.TickChanges(portentChanges, generatorChangedThisTick, newTiles, oldTiles, updatedTeams, terataChanged, killedThisTick);
+        return new BattleReplay.TickChanges(portentChanges, generatorChangedThisTick, newTiles, oldTiles, updatedTeams, terataChanged, killedThisTick, spawned);
     }
 
     /**
@@ -677,6 +802,11 @@ public class Battle {
             Teras responsible,
             String error,
             Message responsibleMessage
+    ) {}
+
+    public record MatePair(
+            ServerTeras first,
+            ServerTeras second
     ) {}
 
     static class PortentsChangedPosition {
