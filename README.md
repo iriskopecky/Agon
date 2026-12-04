@@ -1,6 +1,5 @@
 # To Do List
 * Finish the game system
-  * Reproduction
   * Additional action options
   * Resource spending/upgrades
 * Finish the game renderer

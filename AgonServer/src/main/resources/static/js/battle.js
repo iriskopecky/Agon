@@ -14,6 +14,7 @@ let boardWidth;
 let boardHeight;
 let tickSpeed = 1;
 let paused = true;
+let lastTickTime;
 
 //retrieve the battle
 let battleData = null;
@@ -22,6 +23,7 @@ let lastDrawnTick = 0;
 let currentTick = 0;
 let numTicks = 0;
 let currentFrame = null;
+let prevFrame = null;
 let terasIcons;
 
 start();
@@ -40,9 +42,10 @@ async function start() {
 
     //build the first (current) frame
     buildFirstFrame();
+    lastTickTime = performance.now();
 
     //render the board.
-    drawCurrentFrame();
+    requestAnimationFrame(animationLoop)
 
     //start ticking
     setTimeout(tick, 1000/tickSpeed);
@@ -51,7 +54,6 @@ async function start() {
 window.addEventListener('resize', () => {
     resizeCanvas();
     centerCamera();
-    drawCurrentFrame();
 });
 document.getElementById("ticks-per-second").addEventListener("change", (e) => {
     let proposedSpeed = e.target.valueAsNumber;
@@ -79,9 +81,11 @@ function fullscreen() {
     }
     resizeCanvas();
     centerCamera();
-    drawCurrentFrame();
 }
 
+/**
+ * Progress the game in relation to our tick speed.
+ */
 function tick() {
     if (!paused) {
         tickForward();
@@ -101,12 +105,14 @@ function tickForward() {
     }
 
     let prevTick = currentTick;
+    prevFrame = structuredClone(currentFrame);
     currentTick++;
     let change = tickChanges[currentTick - 1]; //get the change from prev tick to current tick
     applyTickChange(true, change);
 
-    //redraw everything
-    drawCurrentFrame();
+    drawScoreboard();
+
+    lastTickTime = performance.now();
 }
 
 /**
@@ -118,13 +124,15 @@ function tickReverse() {
         return;
     }
 
+    prevFrame = structuredClone(currentFrame);
     let prevTick = currentTick;
     currentTick--;
     let change = tickChanges[prevTick - 1]; //get the change from prev tick to current tick
     applyTickChange(false, change);
 
-    //redraw everything
-    drawCurrentFrame();
+    drawScoreboard();
+
+    lastTickTime = performance.now();
 }
 
 /**
@@ -343,32 +351,171 @@ async function retrieveBattle() {
 }
 
 /**
- * Draws the current frame onto the canvas
+ * Move between prior and after in relation to present.
  */
-function drawCurrentFrame() {
+function lerp(prior, after, progress) {
+    return prior + (after - prior) * progress;
+}
+
+/**
+ * Handle calculating progress in our animation frame.
+ */
+function animationLoop(time) {
+    const duration = 1000 / tickSpeed;
+    const progress = paused ? 1 : Math.min((time - lastTickTime) / duration, 1);
+
+    render(progress);
+
+    requestAnimationFrame(animationLoop);
+}
+
+/**
+ * Render the battle with respect to progress within the tick
+ * @param progress
+ */
+function render(progress) {
     context.clearRect(0, 0, canvasWidth, canvasHeight);
     context.save();
 
     //zoom and pan the camera
     context.translate(camera.x, camera.y);
     context.scale(camera.zoom, camera.zoom);
-    
-    //draw the portent generator bg
-    drawPortentGeneratorOverlay();
 
-    //draw portents onto the map.
-    drawPortents();
-
-    //draw the game grid
+    //draw all the things
     drawGrid();
-
-    //draw terata onto the map
-    drawTerata();
-
-    //draw scoreboard
-    drawScoreboard();
+    drawGenerator(progress);
+    drawPortents(progress);
+    drawTerata(progress);
 
     context.restore();
+}
+
+/**
+ * Draw tile overlays interpolated between two frames.
+ */
+function drawInterpolatedTiles(previous, current, progress, getOpacity, color) {
+    //build maps so we can condense by key
+    const key = pos => `${pos.x},${pos.y}`;
+    const prevMap = new Map(previous.map(pos => [key(pos), pos]));
+    const currMap = new Map(current.map(pos => [key(pos), pos]));
+
+    //get all the positions in either frame.
+    const positions = new Set([
+        ...prevMap.keys(),
+        ...currMap.keys()
+    ]);
+
+    //for every position
+    for (const key of positions) {
+        const prevPos = prevMap.get(key);
+        const currPos = currMap.get(key);
+
+        const prevOpacity = prevPos ? getOpacity(prevPos) : 0;
+        const currOpacity = currPos ? getOpacity(currPos) : 0;
+
+        const opacity = lerp(prevOpacity, currOpacity, progress);
+
+        //if we shouldn't render, skip
+        if (opacity <= 0) continue;
+
+        const pos = currPos ?? prevPos;
+
+        context.fillStyle = `rgba(${color}, ${opacity})`;
+        context.fillRect(
+            pos.x * tileSide,
+            pos.y * tileSide,
+            tileSide,
+            tileSide
+        );
+    }
+}
+
+/**
+ * Render the generator in relation to progress
+ */
+function drawGenerator(progress) {
+    drawInterpolatedTiles(prevFrame?.generators ?? currentFrame.generators,
+        currentFrame.generators, progress, () => 0.2, "0, 200, 0");
+}
+
+/**
+ * Render portents in relation to progress
+ */
+function drawPortents(progress) {
+    drawInterpolatedTiles(prevFrame?.portents ?? currentFrame.portents, currentFrame.portents, progress,
+        pos => Math.min(0.7, 0.13 * pos.portents), "0, 0, 200");
+}
+
+/**
+ * Draw teras moving to a new position.
+ */
+function drawInterpolatedMovement(previous, current, progress) {
+    const padding = 2;
+    const terasSize = tileSide - 2 * padding;
+
+    //build maps so we can condense by key
+    const key = teras => `${teras.uuid}`;
+    const prevMap = new Map(previous.map(teras => [key(teras), teras]));
+    const currMap = new Map(current.map(teras => [key(teras), teras]));
+
+    //get all the teras in either frame.
+    const terata = new Set([
+        ...prevMap.keys(),
+        ...currMap.keys()
+    ]);
+
+    //for every position
+    for (const key of terata) {
+        let prevTeras = prevMap.get(key);
+        let currTeras = currMap.get(key);
+        let prevX = prevTeras?.x ?? currTeras.x;
+        let prevY = prevTeras?.y ?? currTeras.y;
+        let currX = currTeras?.x ?? prevTeras.x;
+        let currY = currTeras?.y ?? prevTeras.y;
+        let prevAlive = prevTeras?.alive ?? false;
+        let currAlive = currTeras?.alive ?? false;
+        let id = currTeras?.teamId ?? prevTeras?.teamId;
+        let image = terasIcons.get(id);
+        let opacity;
+        if (currAlive && prevAlive) {
+            opacity = 1;
+        } else if (!currAlive && !prevAlive) {
+            opacity = 0;
+        } else if (currAlive && !prevAlive) {
+            opacity = lerp(0, 1, progress);
+        } else { //!currAlive && prevAlive
+            opacity = lerp(1, 0, progress);
+        }
+
+        //if we shouldn't render, skip
+        if (opacity <= 0) continue;
+
+        //set opacity for our draw.
+        context.globalAlpha = opacity;
+
+        //calculate the position
+        let distX = Math.abs(currX - prevX);
+        let distY = Math.abs(currY - prevY);
+        if (distX > boardWidth / 2 || distY > boardHeight / 2) { //don't bother animate the move, just teleport the idiot.
+            let x = currX * tileSide + padding;
+            let y = currY * tileSide + padding;
+            context.drawImage(image, x, y, terasSize, terasSize);
+        } else {
+            let x = lerp(prevX, currX, progress) * tileSide + padding;
+            let y = lerp(prevY, currY, progress) * tileSide + padding;
+            context.drawImage(image, x, y, terasSize, terasSize);
+        }
+    }
+
+    //reset global opacity
+    context.globalAlpha = 1;
+}
+
+/**
+ * Draw terata onto the map.
+ */
+function drawTerata(progress) {
+    drawInterpolatedMovement(prevFrame?.terata ?? currentFrame.terata, currentFrame.terata, progress);
 }
 
 /**
@@ -397,57 +544,11 @@ function drawGrid() {
     context.lineWidth = 4;
     context.beginPath()
     context.moveTo(0, 0);
-    context.lineTo(0, boardWidth * tileSide);
+    context.lineTo(0, boardHeight * tileSide);
     context.lineTo(boardWidth * tileSide, boardHeight * tileSide);
     context.lineTo(boardWidth * tileSide, 0);
     context.lineTo(0, 0);
     context.stroke();
-}
-
-/**
- * Draws the background overlay for the portent generators
- */
-function drawPortentGeneratorOverlay() {
-    let opacity = 0.2;
-    context.fillStyle = `rgba(0, 200, 0, ${opacity})`;
-    for (const pos of currentFrame.generators) {
-        let screenX = pos.x * tileSide;
-        let screenY = pos.y * tileSide;
-        context.fillRect(screenX, screenY, tileSide, tileSide);
-    }
-}
-
-/**
- * Draw portents onto the map.
- */
-function drawPortents() {
-    for (const pos of currentFrame.portents) {
-        let screenX = pos.x * tileSide;
-        let screenY = pos.y * tileSide;
-        let portents = pos.portents;
-        let opacity = Math.min(0.7, 0.13 * portents);
-        context.fillStyle = `rgba(0, 0, 200, ${opacity})`;
-        context.fillRect(screenX, screenY, tileSide, tileSide);
-    }
-}
-
-/**
- * Draw terata onto the map.
- */
-function drawTerata() {
-    const padding = 2;
-    const terasSize = tileSide - 2 * padding;
-    for (const teras of currentFrame.terata) {
-        let x = teras.x * tileSide + padding;
-        let y = teras.y * tileSide + padding;
-        let id = teras.teamId;
-        let health = teras.health;
-        let image = terasIcons.get(id);
-        let alive = teras.alive;
-        if (alive) {
-            context.drawImage(image, x, y, terasSize, terasSize);
-        }
-    }
 }
 
 /**
