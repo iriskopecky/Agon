@@ -13,6 +13,7 @@ let camera = {
 let boardWidth;
 let boardHeight;
 let tickSpeed = 1;
+let currentTickSpeed = 1;
 let paused = true;
 let lastTickTime;
 
@@ -91,6 +92,7 @@ function tick() {
         tickForward();
     }
 
+    currentTickSpeed = tickSpeed;
     setTimeout(tick, 1000/tickSpeed);
 }
 
@@ -361,7 +363,7 @@ function lerp(prior, after, progress) {
  * Handle calculating progress in our animation frame.
  */
 function animationLoop(time) {
-    const duration = 1000 / tickSpeed;
+    const duration = 1000 / currentTickSpeed;
     const progress = paused ? 1 : Math.min((time - lastTickTime) / duration, 1);
 
     render(progress);
