@@ -39,7 +39,7 @@ public class Battle {
     //keep track of error conditions
     private Error error; //null if no error has been encountered yet
     //keep track of the teras pending mate
-    private ArrayList<MatePair> pairsPendingReproduction;
+    private final ArrayList<MatePair> pairsPendingReproduction;
 
     /**
      * Initialize the board to be ready for a fight.
@@ -292,7 +292,9 @@ public class Battle {
             int afterHealth = teras.getCurrentHealth();
             //store the change if any regeneration happened
             if (prevHealth != afterHealth) {
-                TerasChange.updateTerasChange(terasChanges, teras.getX(), teras.getY(), teras.getX(), teras.getY(), prevHealth, afterHealth, teras.getUUID());
+                TerasChange.updateTerasChange(terasChanges, teras.getX(), teras.getY(), teras.getX(), teras.getY(),
+                        prevHealth, afterHealth, teras.isVisualRangeBoosted(), teras.isVisualRangeBoosted(),
+                        teras.getSpentOnUpgrades(), teras.getSpentOnUpgrades(), teras.getUUID());
             }
         }
     }
@@ -329,7 +331,11 @@ public class Battle {
     private void processScanRangeBoost(ActionWrapper wrapper) {
         //for each teras spending its turn to boost scan range
         for (ServerTeras teras : wrapper.terasPendingScanRangeBoost()) {
+            boolean prevState = teras.isVisualRangeBoosted();
             teras.boostScanRange(config);
+            TerasChange.updateTerasChange(terasChanges, teras.getX(), teras.getY(), teras.getX(), teras.getY(),
+                    teras.getCurrentHealth(), teras.getCurrentHealth(), prevState, teras.isVisualRangeBoosted(),
+                    teras.getSpentOnUpgrades(), teras.getSpentOnUpgrades(), teras.getUUID());
         }
     }
 
@@ -401,7 +407,8 @@ public class Battle {
             } else { //note down the damage dealt
                 TerasChange.updateTerasChange(terasChanges, defender.getX(), defender.getY(),
                         defender.getX(), defender.getY(),
-                        prevHealth, postHealth, defender.getUUID());
+                        prevHealth, postHealth, defender.isVisualRangeBoosted(), defender.isVisualRangeBoosted(),
+                        defender.getSpentOnUpgrades(), defender.getSpentOnUpgrades(), defender.getUUID());
             }
 
             //notify participants of the result.
@@ -447,7 +454,9 @@ public class Battle {
 
             //note down the pos change
             TerasChange.updateTerasChange(terasChanges, oldPos.getX(), oldPos.getY(),
-                    newPos.getX(), newPos.getY(), teras.getCurrentHealth(), teras.getCurrentHealth(), teras.getUUID());
+                    newPos.getX(), newPos.getY(), teras.getCurrentHealth(), teras.getCurrentHealth(),
+                    teras.isVisualRangeBoosted(), teras.isVisualRangeBoosted(), teras.getSpentOnUpgrades(),
+                    teras.getSpentOnUpgrades(), teras.getUUID());
         }
     }
 
@@ -540,8 +549,8 @@ public class Battle {
                 ServerTeras offspring = new ServerTeras(config, first.getTeras(), spawnPos.getCoords(), first.getBridge(), this);
                 spawnPos.addOccupyingTeras(offspring);
                 players.add(offspring);
-                spawned.add(new BattleReplay.FreshTeras(offspring.getTemplateId(), offspring.getCurrentHealth(),
-                        spawnPos.getX(), spawnPos.getY(), offspring.getUUID(), true));
+                spawned.add(new BattleReplay.FreshTeras(offspring.getTemplateId(), offspring.getMaxHealth(), offspring.getCurrentHealth(),
+                        spawnPos.getX(), spawnPos.getY(), offspring.getUUID(), true, 0, offspring.isVisualRangeBoosted()));
 
             }
         }
@@ -570,7 +579,16 @@ public class Battle {
      */
     private void tickDownDurations() {
         for (ServerTeras teras : players) {
+            boolean prevState = teras.isVisualRangeBoosted();
             teras.tickDownViewDist();
+            boolean afterState = teras.isVisualRangeBoosted();
+            //update the state (if this tick down ended the visual boost.
+            if (prevState != afterState) {
+                TerasChange.updateTerasChange(terasChanges, teras.getX(), teras.getY(),
+                        teras.getX(), teras.getY(), teras.getCurrentHealth(), teras.getCurrentHealth(),
+                        prevState, afterState, teras.getSpentOnUpgrades(),
+                        teras.getSpentOnUpgrades(), teras.getUUID());
+            }
         }
     }
 
@@ -685,8 +703,8 @@ public class Battle {
         for (ServerTeras teras : players) {
             //TODO note that using template id as the team id locks us in to no battles between the same Teras.
             // We need to enforce that restriction in the interface
-            freshTeras.add(new BattleReplay.FreshTeras(teras.getTemplateId(), teras.getCurrentHealth(),
-                    teras.getX(), teras.getPos().getY(), teras.getUUID(), true));
+            freshTeras.add(new BattleReplay.FreshTeras(teras.getTemplateId(), teras.getMaxHealth(), teras.getCurrentHealth(),
+                    teras.getX(), teras.getPos().getY(), teras.getUUID(), true, teras.getSpentOnUpgrades(), teras.isVisualRangeBoosted()));
         }
 
         //get generators
@@ -731,7 +749,7 @@ public class Battle {
         //get teras changes
         ArrayList<BattleReplay.TickChanges.TerasChange> terataChanged = new ArrayList<>();
         for (TerasChange change : terasChanges) {
-            terataChanged.add(new BattleReplay.TickChanges.TerasChange(change.uuid, change.afterX, change.afterY, change.prevX, change.prevY, change.prevHealth, change.afterHealth));
+            terataChanged.add(new BattleReplay.TickChanges.TerasChange(change.uuid, change.afterX, change.afterY, change.prevX, change.prevY, change.prevHealth, change.afterHealth, change.prevViewBoost, change.afterViewBoost, change.prevUpgradeSpending, change.afterUpgradeSpending));
         }
 
         return new BattleReplay.TickChanges(portentChanges, generatorChangedThisTick, newTiles, oldTiles, updatedTeams, terataChanged, killedThisTick, spawned);
@@ -873,7 +891,11 @@ public class Battle {
         public int afterX;
         public int prevY;
         public int afterY;
-        public TerasChange(String uuid, int prevHealth, int afterHealth, int prevX, int afterX, int prevY, int afterY) {
+        public boolean prevViewBoost;
+        public boolean afterViewBoost;
+        public int prevUpgradeSpending;
+        public int afterUpgradeSpending;
+        public TerasChange(String uuid, int prevHealth, int afterHealth, int prevX, int afterX, int prevY, int afterY, boolean prevViewBoost, boolean afterViewBoost, int prevUpgradeSpending, int afterUpgradeSpending) {
             this.uuid = uuid;
             this.prevHealth = prevHealth;
             this.afterHealth = afterHealth;
@@ -881,9 +903,13 @@ public class Battle {
             this.afterX = afterX;
             this.prevY = prevY;
             this.afterY = afterY;
+            this.prevViewBoost = prevViewBoost;
+            this.afterViewBoost = afterViewBoost;
+            this.prevUpgradeSpending = prevUpgradeSpending;
+            this.afterUpgradeSpending = afterUpgradeSpending;
         }
 
-        public static void updateTerasChange(ArrayList<TerasChange> list, int beforeX, int beforeY, int afterX, int afterY, int beforeHealth, int afterHealth, String uuid) {
+        public static void updateTerasChange(ArrayList<TerasChange> list, int beforeX, int beforeY, int afterX, int afterY, int beforeHealth, int afterHealth, boolean prevViewBoost, boolean afterViewBoost, int prevUpgradeSpending, int afterUpgradeSpending, String uuid) {
             //check if this position has been visited before
             boolean found = false;
             for (TerasChange change : list) {
@@ -891,11 +917,13 @@ public class Battle {
                     change.afterX = afterX;
                     change.afterY = afterY;
                     change.afterHealth = afterHealth;
+                    change.afterViewBoost = afterViewBoost;
+                    change.afterUpgradeSpending = afterUpgradeSpending;
                     found = true;
                 }
             }
             if (!found) {
-                list.add(new TerasChange(uuid, beforeHealth, afterHealth, beforeX, afterX, beforeY, afterY));
+                list.add(new TerasChange(uuid, beforeHealth, afterHealth, beforeX, afterX, beforeY, afterY, prevViewBoost, afterViewBoost, prevUpgradeSpending, afterUpgradeSpending));
             }
         }
     }

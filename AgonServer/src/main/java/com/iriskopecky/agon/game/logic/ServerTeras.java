@@ -36,6 +36,7 @@ public class ServerTeras {
     private int currentMeleeDamage;
     private final int maxReproduceRecoveryTime;
     private int currentRecoveryTimer;
+    private int spentOnUpgrades;
 
     public ServerTeras(GameConfig config, Teras templateTeras, Coord startingPos, RunnerBridge bridge, Battle battle) {
         //handle messaging the runner
@@ -61,6 +62,7 @@ public class ServerTeras {
         this.currentMeleeDamage = baseMeleeDamage;
         this.maxReproduceRecoveryTime = config.reproductionRecoveryTime();
         this.teras = templateTeras;
+        this.spentOnUpgrades = 0;
     }
 
     /**
@@ -227,6 +229,24 @@ public class ServerTeras {
      */
     public void tickDownReproduction() {
         currentRecoveryTimer = Math.max(0, currentRecoveryTimer - 1);
+    }
+
+    /**
+     * Add to the amount this teras has spent on itself.
+     */
+    public void spendOnUpgrade(int spend) {
+        this.spentOnUpgrades += spend;
+    }
+
+    /**
+     * Get the amount this teras has spent on upgrades for itself.
+     */
+    public int getSpentOnUpgrades() {
+        return spentOnUpgrades;
+    }
+
+    public boolean isVisualRangeBoosted() {
+        return boostedViewDistDuration != 0;
     }
 
 

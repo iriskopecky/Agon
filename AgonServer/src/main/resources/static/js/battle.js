@@ -60,6 +60,74 @@ document.getElementById("ticks-per-second").addEventListener("change", (e) => {
     let proposedSpeed = e.target.valueAsNumber;
     tickSpeed = (Number.isFinite(proposedSpeed) && proposedSpeed > 0) ? proposedSpeed : 1;
 });
+//consume zoom events
+canvas.addEventListener("wheel", (e) => {
+    e.preventDefault(); //prevent the page from scrolling
+
+    //get mouse positioning
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    //get old values.
+    const oldZoom = camera.zoom;
+    const oldX = camera.x;
+    const oldY = camera.y;
+
+    //calculate the zoom effect
+    const zoomSensitivity = 0.001;
+    const minZoom = 0.5;
+    const maxZoom = 8;
+    const zoomFactor = Math.exp(e.deltaY * zoomSensitivity * -1); //note scroll up is negative
+    const newZoom = Math.max(minZoom, Math.min(maxZoom, oldZoom * zoomFactor));
+
+    //reposition camera and apply zoom
+    camera.x = mouseX - (mouseX - oldX) * (newZoom / oldZoom);
+    camera.y = mouseY - (mouseY - oldY) * (newZoom / oldZoom);
+    camera.zoom = newZoom;
+}, {passive: false})
+
+//handle pan
+let dragging = false;
+let lastMouseX = 0;
+let lastMouseY = 0;
+
+//mark as dragging when they click
+canvas.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return; //only drag with left click
+
+    dragging = true;
+
+    lastMouseX = event.clientX;
+    lastMouseY = event.clientY;
+
+    canvas.setPointerCapture(event.pointerId);
+});
+
+//move the camera as the user drags
+canvas.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+
+    //get the difference, add to camera
+    const deltaX = event.clientX - lastMouseX;
+    const deltaY = event.clientY - lastMouseY;
+
+    camera.x += deltaX;
+    camera.y += deltaY;
+
+    //mark so that we are starting from here next time.
+    lastMouseX = event.clientX;
+    lastMouseY = event.clientY;
+});
+
+//on release, stop dragging
+canvas.addEventListener("pointerup", () => {
+    dragging = false;
+});
+canvas.addEventListener("pointercancel", () => {
+    dragging = false;
+});
+
 
 function pause() {
     paused = true;
@@ -205,10 +273,14 @@ function applyTickChange(forward, change) {
                     teras.x = terasChange.newX;
                     teras.y = terasChange.newY;
                     teras.health = terasChange.newHealth;
+                    teras.viewBoosted = terasChange.newViewBoost;
+                    teras.upgradeSpend = terasChange.newUpgradeSpending;
                 } else { //else going backward so apply prev changes
                     teras.x = terasChange.oldX;
                     teras.y = terasChange.oldY;
                     teras.health = terasChange.oldHealth;
+                    teras.viewBoosted = terasChange.oldViewBoost;
+                    teras.upgradeSpend = terasChange.oldUpgradeSpending;
                 }
             }
         }
@@ -437,7 +509,7 @@ function drawInterpolatedTiles(previous, current, progress, getOpacity, color) {
  */
 function drawGenerator(progress) {
     drawInterpolatedTiles(prevFrame?.generators ?? currentFrame.generators,
-        currentFrame.generators, progress, () => 0.2, "0, 200, 0");
+        currentFrame.generators, progress, () => 0.2, "53, 0, 90");
 }
 
 /**
@@ -445,16 +517,16 @@ function drawGenerator(progress) {
  */
 function drawPortents(progress) {
     drawInterpolatedTiles(prevFrame?.portents ?? currentFrame.portents, currentFrame.portents, progress,
-        pos => Math.min(0.7, 0.13 * pos.portents), "0, 0, 200");
+        pos => Math.min(0.7, 0.13 * pos.portents), "0, 0, 150");
 }
 
 /**
  * Draw teras moving to a new position.
  */
 function drawInterpolatedMovement(previous, current, progress) {
-    const padding = 2;
-    const terasSize = tileSide - 2 * padding;
-
+    const basePadding = 2;
+    const baseTerasSize = tileSide - 2 * basePadding;
+    const minSize = baseTerasSize / 4;
     //build maps so we can condense by key
     const key = teras => `${teras.uuid}`;
     const prevMap = new Map(previous.map(teras => [key(teras), teras]));
@@ -495,22 +567,134 @@ function drawInterpolatedMovement(previous, current, progress) {
         //set opacity for our draw.
         context.globalAlpha = opacity;
 
+        //calculate size
+        let prevHealth = prevTeras?.health ?? currTeras?.health ?? 0;
+        let currHealth = currTeras?.health ?? prevTeras?.health ?? 0;
+        let prevMaxHealth = prevTeras?.maxHealth ?? currTeras?.maxHealth ?? 0;
+        let currMaxHealth = currTeras?.maxHealth ?? prevTeras?.maxHealth ?? 0;
+        let prevHealthRatio = Math.max(0, prevMaxHealth !== 0 ? prevHealth / prevMaxHealth : 0);
+        let currHealthRatio = Math.max(0, currMaxHealth !== 0 ? currHealth / currMaxHealth : 0);
+        let prevSize = minSize + (baseTerasSize - minSize) * prevHealthRatio;
+        let currSize = minSize + (baseTerasSize - minSize) * currHealthRatio;
+        let sizeToRender = lerp(prevSize, currSize, progress);
+        let paddingToRender = (tileSide - sizeToRender) / 2;
+
         //calculate the position
         let distX = Math.abs(currX - prevX);
         let distY = Math.abs(currY - prevY);
+        let x;
+        let y;
         if (distX > boardWidth / 2 || distY > boardHeight / 2) { //don't bother animate the move, just teleport the idiot.
-            let x = currX * tileSide + padding;
-            let y = currY * tileSide + padding;
-            context.drawImage(image, x, y, terasSize, terasSize);
+            x = currX * tileSide + paddingToRender;
+            y = currY * tileSide + paddingToRender;
         } else {
-            let x = lerp(prevX, currX, progress) * tileSide + padding;
-            let y = lerp(prevY, currY, progress) * tileSide + padding;
-            context.drawImage(image, x, y, terasSize, terasSize);
+            x = lerp(prevX, currX, progress) * tileSide + paddingToRender;
+            y = lerp(prevY, currY, progress) * tileSide + paddingToRender;
+
+        }
+
+        //figure out glint colors
+        let viewBoosted = currTeras?.viewBoosted ?? false;
+        let prevUpgradeSpend = prevTeras?.upgradeSpend ?? 0;
+        let currUpgradeSpend = currTeras?.upgradeSpend ?? 0;
+        let upgradeSpend = lerp(prevUpgradeSpend, currUpgradeSpend, progress);
+        let glintOpacity = 0;
+        const viewBoostedColor = "#660077";
+        const upgradeBoostedColor = "#774400";
+        const viewBoostOpacity = 0.7;
+        let color;
+        if (upgradeSpend === 0 && viewBoosted) {
+            glintOpacity = viewBoostOpacity; //DEFAULT VIEW BOOST OPACITY
+            color = viewBoostedColor;
+        } else if (upgradeSpend !== 0) {
+            let upgradeOpacity = Math.min(0.1 * upgradeSpend, 0.9);
+            if (viewBoosted) {
+                color = mixColors(viewBoostedColor, upgradeBoostedColor);
+                glintOpacity = Math.max(viewBoostOpacity, upgradeOpacity);
+            } else {
+                color = upgradeBoostedColor;
+                glintOpacity = upgradeOpacity;
+            }
+        }
+
+        //draw the image
+        context.drawImage(image, x, y, sizeToRender, sizeToRender);
+        if (glintOpacity > 0) {
+            drawTerasWithGlint(image, x, y, sizeToRender, color, performance.now(), glintOpacity);
         }
     }
 
     //reset global opacity
     context.globalAlpha = 1;
+}
+
+/**
+ * Helper to mix two hex colors.
+ */
+function mixColors(color1, color2, ratio = 0.5) {
+    //extract the colors
+    let r1 = parseInt(color1.slice(1, 3), 16);
+    let g1 = parseInt(color1.slice(3, 5), 16);
+    let b1 = parseInt(color1.slice(5, 7), 16);
+    let r2 = parseInt(color2.slice(1, 3), 16);
+    let g2 = parseInt(color2.slice(3, 5), 16);
+    let b2 = parseInt(color2.slice(5, 7), 16);
+    //mix them
+    let r = Math.round(lerp(r1, r2, ratio)).toString(16).padStart(2, "0");
+    let g = Math.round(lerp(g1, g2, ratio)).toString(16).padStart(2, "0");
+    let b = Math.round(lerp(b1, b2, ratio)).toString(16).padStart(2, "0");
+    //combine them
+    return `#${r}${g}${b}`;
+}
+
+//get a canvas for drawing glints on.
+const glintCanvas = document.createElement("canvas");
+const glintContext = glintCanvas.getContext("2d");
+/**
+ * Helper to draw a teras on the board with respect to time to generate their effect glint.
+ */
+function drawTerasWithGlint(image, x, y, offeredSize, color, time, opacity) {
+
+    const size = Math.max(1, Math.ceil(offeredSize));
+
+    //attempt to only resize the canvas if we have to.
+    if (glintCanvas.width !== size || glintCanvas.height !== size) {
+        glintCanvas.width = size;
+        glintCanvas.height = size;
+    }
+
+    //clear anything on the temp canvas that we had before.
+    glintContext.clearRect(0, 0, size, size);
+
+    //use the original image as a filter to ensure the glint is only on the image
+    glintContext.globalCompositeOperation = "source-over";
+    glintContext.drawImage(image, 0, 0, size, size);
+    glintContext.globalCompositeOperation = "source-in";
+
+    //calculate how far into the stripe we are currently in (moves every 1.5 seconds
+    const progress = (time % 750) / 750;
+    //make it look like it goes in and out naturally by having bounds outside of size.
+    const sweep = lerp(-size, 2 * size, progress);
+
+    //build the glint gradient
+    const gradient = glintContext.createLinearGradient(
+        sweep - size, sweep - size,
+        sweep + size, sweep + size
+    );
+    gradient.addColorStop(0.2, "transparent");
+    gradient.addColorStop(0.5, color); //add the glint's color
+    gradient.addColorStop(0.8, "transparent");
+    glintContext.fillStyle = gradient;
+    glintContext.fillRect(0, 0, size, size);
+
+    //reset the offscreen compositing mode.
+    glintContext.globalCompositeOperation = "source-over";
+
+    //draw the resulting glint on top of the Teras.
+    context.save();
+    context.globalAlpha *= opacity;
+    context.drawImage(glintCanvas, x, y, offeredSize, offeredSize);
+    context.restore();
 }
 
 /**

@@ -3,17 +3,8 @@
   * Additional action options
   * Resource spending/upgrades
 * Finish the game renderer
-  * Tune colors
-  * Start rendering health
   * Attack indicator
-  * Upgrade indicator
-  * Sight boost indicator
-    * We can handle upgrade and sight boost indicators if we have some kind of fading in and out overlay of color
-      * Think the mc enchanting glint, but the color of the glint indicates a status and if you have multiple you kind of go between the two.
-      * This requires rendering the same frame repeatedly and animating between for the current tick, which we wanted to do anyway
-        * Frame interpolation
   * Teras selector (view detailed info on the teras, ie the team, its health, and stats like kills or portents collected individually) - this can go under the game canvas itself, selected when you click on a teras
-  * Mouse pan and zoom
   * A loading indicator while the battle takes place.
 * Campaign
   * Design the campaign interface/pages.

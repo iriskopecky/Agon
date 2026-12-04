@@ -27,6 +27,11 @@
       flex: 1 1 0;
       display: block;
       z-index: 10000;
+      cursor: grab;
+      touch-action: none;
+      &:active {
+        cursor: grabbing;
+      }
     }
     #battle-scrubber {
       flex: 0 0 7vh;
@@ -65,7 +70,7 @@
       z-index: 9999;
       width: 99vw;
       height: 98dvh;
-      background: rgba(vars.$primary, 90%);
+      background: rgba(darken(vars.$primary, 20%), 90%);
     }
   }
   #battle-info-panel {

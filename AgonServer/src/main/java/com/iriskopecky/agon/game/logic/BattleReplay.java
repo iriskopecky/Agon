@@ -43,7 +43,11 @@ public record BattleReplay(
                 int oldX,
                 int oldY,
                 int oldHealth,
-                int newHealth
+                int newHealth,
+                boolean newViewBoost,
+                boolean oldViewBoost,
+                int oldUpgradeSpending,
+                int newUpgradeSpending
         ) {};
     }
 
@@ -56,11 +60,14 @@ public record BattleReplay(
     ) { }
     public record FreshTeras(
             long teamId,
+            int maxHealth,
             int health,
             int x,
             int y,
             String uuid,
-            boolean alive
+            boolean alive,
+            int upgradeSpend,
+            boolean viewBoosted
     ) {}
     public record GeneratorTile(
             int x,
