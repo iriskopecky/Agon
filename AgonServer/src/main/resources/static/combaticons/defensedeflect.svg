@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="400"
+   height="400"
+   viewBox="0 0 105.83333 105.83333"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="defensedeflect.svg"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#505050"
+     bordercolor="#ffffff"
+     borderopacity="1"
+     inkscape:showpageshadow="0"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="1"
+     inkscape:deskcolor="#505050"
+     inkscape:document-units="px"
+     inkscape:zoom="1.6630104"
+     inkscape:cx="180.99707"
+     inkscape:cy="184.60498"
+     inkscape:window-width="1536"
+     inkscape:window-height="888"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1"
+     showgrid="false">
+    <inkscape:grid
+       id="grid1"
+       units="px"
+       originx="0"
+       originy="0"
+       spacingx="0.26458333"
+       spacingy="0.26458333"
+       empcolor="#0099e5"
+       empopacity="0.30196078"
+       color="#0099e5"
+       opacity="0.14901961"
+       empspacing="5"
+       enabled="true"
+       visible="false" />
+  </sodipodi:namedview>
+  <defs
+     id="defs1">
+    <inkscape:path-effect
+       effect="powerstroke"
+       message=""
+       id="path-effect1"
+       is_visible="true"
+       lpeversion="1.3"
+       scale_width="1"
+       interpolator_type="CubicBezierJohan"
+       interpolator_beta="0.2"
+       start_linecap_type="zerowidth"
+       end_linecap_type="zerowidth"
+       offset_points="0,33.666822"
+       linejoin_type="extrp_arc"
+       miter_limit="4"
+       not_jump="false"
+       sort_points="true" />
+    <inkscape:path-effect
+       effect="powerstroke"
+       message=""
+       id="path-effect3"
+       is_visible="true"
+       lpeversion="1.3"
+       scale_width="1"
+       interpolator_type="CubicBezierJohan"
+       interpolator_beta="0.2"
+       start_linecap_type="zerowidth"
+       end_linecap_type="zerowidth"
+       offset_points="0,33.666822"
+       linejoin_type="extrp_arc"
+       miter_limit="4"
+       not_jump="false"
+       sort_points="true" />
+    <inkscape:path-effect
+       effect="fill_between_many"
+       method="bsplinespiro"
+       autoreverse="false"
+       close="false"
+       join="false"
+       linkedpaths="#path1,0,1"
+       id="path-effect2" />
+  </defs>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <rect
+       style="font-variation-settings:'wght' 700;fill:#ffffff;stroke-width:0.19587;fill-opacity:1"
+       id="rect1"
+       width="13.229166"
+       height="102.87382"
+       x="46.330273"
+       y="1.7307476" />
+    <rect
+       style="font-variation-settings:'wght' 700;fill:#ffffff;stroke-width:0.119408;fill-opacity:1"
+       id="rect1-3"
+       width="19.84375"
+       height="25.488321"
+       x="43.02298"
+       y="80.424561" />
+    <path
+       style="font-variation-settings:'wght' 700;fill:none;fill-rule:nonzero;stroke:none;stroke-width:0.264583"
+       d="M 76.124085,60.848754 C 78.262759,49.024318 81.93808,28.70397 86.04596,5.9920622 l -66.258588,0 C 23.006139,23.788182 26.490481,43.052635 29.709247,60.848754 L 62.838541,21.18987 c -8.21576,0 -15.566402,0 -19.84375,0 z m -33.129294,27.67476 c 4.277348,0 11.62799,0 19.84375,0 H 103.1409 L 95.967835,48.86463 C 92.749068,31.06851 89.264726,11.804057 86.04596,-5.9920622 l -66.258588,0 C 15.679492,16.719846 12.004171,37.040194 9.8654974,48.86463 Z"
+       id="path1"
+       inkscape:path-effect="#path-effect1"
+       inkscape:original-d="M 42.994791,54.856692 52.916666,0 62.838541,54.856692 Z"
+       inkscape:linked-fill="path2"
+       transform="scale(1,0.04219348)" />
+    <ellipse
+       style="font-variation-settings:'wght' 700;fill:#ffffff;fill-opacity:1;stroke-width:0.290118"
+       id="path2"
+       cx="52.944855"
+       cy="1.7411445"
+       rx="6.6145821"
+       ry="1.7411445" />
+    <ellipse
+       style="font-variation-settings:'wght' 700;fill:#e8e8e8;fill-opacity:1;stroke-width:0.430935"
+       id="path3"
+       cx="52.944859"
+       cy="91.820023"
+       rx="6.614583"
+       ry="11.395466" />
+    <rect
+       style="font-variation-settings:'wght' 700;fill:#f1f1f1;fill-opacity:1;stroke-width:1.33816"
+       id="rect3"
+       width="2.7935543"
+       height="72.314217"
+       x="51.519886"
+       y="3.257818" />
+  </g>
+</svg>

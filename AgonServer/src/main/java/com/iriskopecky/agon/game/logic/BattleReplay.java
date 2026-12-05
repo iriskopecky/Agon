@@ -32,7 +32,8 @@ public record BattleReplay(
             ArrayList<TeamChange> teamChanges,
             ArrayList<TerasChange> terasChanges,
             ArrayList<String> killed,
-            ArrayList<FreshTeras> spawned
+            ArrayList<FreshTeras> spawned,
+            ArrayList<MeleeEvent> meleeEvents
     ) {
         public record PortentChange(int before, int after, int x, int y) {};
         public record TeamChange(int prevPortents, int afterPortents, int prevAlive, int afterAlive, long teamId) {};
@@ -48,6 +49,18 @@ public record BattleReplay(
                 boolean oldViewBoost,
                 int oldUpgradeSpending,
                 int newUpgradeSpending
+        ) {};
+        public record MeleeEvent(
+                int attackerPosX,
+                int attackerPosY,
+                int attackerChoice,
+                int defenderPosX,
+                int defenderPosY,
+                int defenderChoice,
+                long defenderId,
+                long attackerId,
+                boolean criticalDefense,
+                boolean criticalHit
         ) {};
     }
 

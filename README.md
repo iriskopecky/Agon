@@ -3,7 +3,6 @@
   * Additional action options
   * Resource spending/upgrades
 * Finish the game renderer
-  * Attack indicator
   * Teras selector (view detailed info on the teras, ie the team, its health, and stats like kills or portents collected individually) - this can go under the game canvas itself, selected when you click on a teras
   * A loading indicator while the battle takes place.
 * Campaign

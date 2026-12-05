@@ -25,7 +25,13 @@ let currentTick = 0;
 let numTicks = 0;
 let currentFrame = null;
 let prevFrame = null;
+//icons for rendering
 let terasIcons;
+let shieldIcon;
+let deflectIcon;
+let pierceIcon;
+let slashIcon;
+let bludgeonIcon;
 
 start();
 async function start() {
@@ -319,6 +325,9 @@ function applyTickChange(forward, change) {
             currentFrame.terata.push(spawn);
         }
     }
+
+    //handle melee events
+    currentFrame.meleeEvents = change.meleeEvents;
 }
 
 
@@ -326,6 +335,7 @@ function applyTickChange(forward, change) {
  * Build the map of team icons to use.
  */
 async function buildIcons() {
+    //build teras icons
     terasIcons = new Map();
     for (const [teamId, team] of Object.entries(battleData.teams)) {
         let iconUrl = team.imageUrl;
@@ -346,6 +356,24 @@ async function buildIcons() {
         //save it.
         terasIcons.set(Number(teamId), tempCanvas);
     }
+
+    //get the attack and defense icons
+    shieldIcon = new Image();
+    shieldIcon.src = "/combaticons/defenseshield.svg";
+    deflectIcon = new Image();
+    deflectIcon.src = "/combaticons/defensedeflect.svg";
+    pierceIcon = new Image();
+    pierceIcon.src = "/combaticons/attackpierce.svg";
+    slashIcon = new Image();
+    slashIcon.src = "/combaticons/attackslice.svg";
+    bludgeonIcon = new Image();
+    bludgeonIcon.src = "/combaticons/attackbludgeon.svg";
+    //load them
+    await shieldIcon.decode();
+    await deflectIcon.decode();
+    await pierceIcon.decode();
+    await slashIcon.decode();
+    await bludgeonIcon.decode();
 }
 
 /**
@@ -356,7 +384,8 @@ function buildFirstFrame() {
         portents: battleData.initial.initialPortents,
         generators: battleData.initial.generators,
         teamMap: battleData.teams,
-        terata: battleData.initial.initialTerata
+        terata: battleData.initial.initialTerata,
+        meleeEvents: []
     }
     numTicks = battleData.numTicks;
     tickChanges = battleData.changes;
@@ -460,6 +489,7 @@ function render(progress) {
     drawGenerator(progress);
     drawPortents(progress);
     drawTerata(progress);
+    drawMeleeEvents(progress);
 
     context.restore();
 }
@@ -702,6 +732,349 @@ function drawTerasWithGlint(image, x, y, offeredSize, color, time, opacity) {
  */
 function drawTerata(progress) {
     drawInterpolatedMovement(prevFrame?.terata ?? currentFrame.terata, currentFrame.terata, progress);
+}
+
+let meleeIconMap = null;
+let dodgeCanvas = document.createElement("canvas");
+let dodgeContext = dodgeCanvas.getContext("2d");
+/**
+ * Draw all melee event animations
+ */
+function drawMeleeEvents(progress) {
+    for (const meleeEvent of currentFrame.meleeEvents) {
+        //get all information associated with the event.
+        let defense = meleeEvent.defenderChoice;
+        let attack = meleeEvent.attackerChoice;
+        let attackerX = meleeEvent.attackerPosX;
+        let attackerY = meleeEvent.attackerPosY;
+        let defenderX = meleeEvent.defenderPosX;
+        let defenderY = meleeEvent.defenderPosY;
+        let defenderId = meleeEvent.defenderId;
+        let attackerId = meleeEvent.attackerId;
+        let critDefense = meleeEvent.criticalDefense;
+        let critHit = meleeEvent.criticalHit;
+        let defenderColor = mixColors(currentFrame.teamMap[defenderId].teamColor, "#000000", 0.1);
+        let attackerColor = mixColors(currentFrame.teamMap[attackerId].teamColor, "#000000", 0.1);
+
+        //render defense if applicable
+        if (defense !== -1) {
+            //deflect = 0, shield = 1, dodge = 2
+
+            //render deflect
+            if (defense === 0) {
+                //build the deflect image
+                let icon = buildIcon(deflectIcon, defenderColor);
+                //calculate size and render location
+                const defaultSize = tileSide - 4;
+                let size = defaultSize;
+                if (critDefense) {
+                    size = defaultSize * 1.5;
+                }
+                //get the positions we are animating between
+                let attackerCenterX = (attackerX + 0.5) * tileSide;
+                let attackerCenterY = (attackerY + 0.5) * tileSide;
+                let defenderCenterX = (defenderX + 0.5) * tileSide;
+                let defenderCenterY = (defenderY + 0.5) * tileSide;
+
+                //get direction from defender to attacker.
+                let dirX = attackerCenterX - defenderCenterX;
+                let dirY = attackerCenterY - defenderCenterY;
+                let angle = Math.atan2(dirY, dirX) + Math.PI / 2; //rotate such that the top of the image points toward defender.
+                let sweep = lerp(Math.PI / 2, -Math.PI / 2, progress);
+
+                //get pivot pos
+                let maxDist = Math.hypot(defenderCenterX - attackerCenterX, defenderCenterY - attackerCenterY);
+                let uX = dirX / maxDist;
+                let uY = dirY / maxDist;
+                const offset = (tileSide - 2) / 2;
+                let pivotX = defenderCenterX + uX * offset;
+                let pivotY = defenderCenterY + uY * offset;
+
+                //calculate opacity
+                const maxOpacity = 0.7;
+                let opacity;
+                if (progress < 0.05) {
+                    opacity = clamp(lerp(0, maxOpacity, progress / 0.05), maxOpacity);
+                } else if (progress < 0.95) {
+                    opacity = maxOpacity;
+                } else {
+                    opacity = clamp(lerp(maxOpacity, 0, (progress - 0.95) / 0.05), maxOpacity);
+                }
+
+                //draw
+                context.save();
+
+                context.translate(pivotX, pivotY);
+                context.rotate(angle + sweep);
+                context.globalAlpha = opacity;
+
+                context.drawImage(icon, -size/2, -size, size, size);
+
+                context.restore();
+            }
+
+            //render shield
+            if (defense === 1) {
+                //build the shield image
+                let icon = buildIcon(shieldIcon, defenderColor);
+                //calculate size and render location
+                const defaultSize = tileSide + 4;
+                let size = defaultSize;
+                if (critDefense) {
+                    size = defaultSize * 1.5;
+                }
+                let padding = (tileSide - size) / 2;
+                let screenX = defenderX * tileSide + padding;
+                let screenY = defenderY * tileSide + padding;
+                //calculate opacity
+                const maxOpacity = 0.7;
+                let opacity;
+                if (progress < 0.2) {
+                    opacity = clamp(lerp(0, maxOpacity, progress / 0.2), maxOpacity);
+                } else if (progress < 0.7) {
+                    opacity = maxOpacity;
+                } else {
+                    opacity = clamp(lerp(maxOpacity, 0, (progress - 0.7) / 0.3), maxOpacity);
+                }
+                //draw the shield
+                context.globalAlpha = opacity;
+                context.drawImage(icon, screenX, screenY, size, size);
+                context.globalAlpha = 1;
+            }
+
+            //render dodge
+            if (defense === 2) {
+                //build the dodge icon
+                let icon = terasIcons.get(defenderId);
+                //calculate size and render location
+                const defaultSize = tileSide - 2;
+                let size = defaultSize;
+                if (critDefense) {
+                    size = defaultSize * 1.5;
+                }
+                //attempt to only resize the canvas if we have to.
+                if (dodgeCanvas.width !== size || dodgeCanvas.height !== size) {
+                    dodgeCanvas.width = size;
+                    dodgeCanvas.height = size;
+                }
+                //clear anything on the temp canvas that we had before.
+                dodgeContext.clearRect(0, 0, size, size);
+                //use the original image as a filter to ensure the dodge matches the icon
+                dodgeContext.globalCompositeOperation = "source-over";
+                dodgeContext.drawImage(icon, 0, 0, size, size);
+                dodgeContext.globalCompositeOperation = "source-in";
+                dodgeContext.fillStyle = mixColors(defenderColor, "#777788", 0.5);
+                dodgeContext.fillRect(0, 0, size, size);
+                //reset the offscreen compositing mode.
+                dodgeContext.globalCompositeOperation = "source-over";
+
+                //get the positions we are animating between
+                let attackerCenterX = (attackerX + 0.5) * tileSide;
+                let attackerCenterY = (attackerY + 0.5) * tileSide;
+                let defenderCenterX = (defenderX + 0.5) * tileSide;
+                let defenderCenterY = (defenderY + 0.5) * tileSide;
+
+                //get direction from attacker to defender.
+                let dirX = attackerCenterX - defenderCenterX;
+                let dirY = attackerCenterY - defenderCenterY;
+                let angle = Math.atan2(dirY, dirX) + Math.PI; //get the angle in the opposite direction
+
+                //get distance traveled
+                let maxDist = size * 3;
+                let currDist;
+                if (progress < 0.5) {
+                    currDist = clamp(lerp(0, maxDist, progress / 0.5), maxDist);
+                } else {
+                    currDist = clamp(lerp(maxDist, 0, (progress - 0.5) / 0.5), maxDist);
+                }
+                let currX = Math.cos(angle) * currDist;
+                let currY = Math.sin(angle) * currDist;
+                //calculate opacity
+                const maxOpacity = 0.5;
+                let opacity;
+                if (progress < 0.05) {
+                    opacity = clamp(lerp(0, maxOpacity, progress / 0.05), maxOpacity);
+                } else if (progress < 0.8) {
+                    opacity = maxOpacity;
+                } else {
+                    opacity = clamp(lerp(maxOpacity, 0, (progress - 0.8) / 0.2), maxOpacity);
+                }
+
+                //draw
+                context.save();
+
+                context.translate(defenderCenterX, defenderCenterY);
+                context.globalAlpha = opacity;
+
+                context.drawImage(dodgeCanvas, currX - size / 2, currY - size / 2, size, size);
+
+                context.restore();
+            }
+        }
+
+        //render attack if applicable
+        if (attack !== -1) {
+            //pierce = 0, slash = 1, bludgeon = 2
+
+            //render pierce
+            if (attack === 0) {
+                //build the spear image
+                let icon = buildIcon(pierceIcon, attackerColor);
+                //calculate size and render location
+                const defaultSize = tileSide + 4;
+                let size = defaultSize;
+                if (critHit) {
+                    size = defaultSize * 1.5;
+                }
+                //get the positions we are animating between
+                let attackerCenterX = (attackerX + 0.5) * tileSide;
+                let attackerCenterY = (attackerY + 0.5) * tileSide;
+                let defenderCenterX = (defenderX + 0.5) * tileSide;
+                let defenderCenterY = (defenderY + 0.5) * tileSide;
+
+                //get direction from attacker to defender.
+                let dirX = defenderCenterX - attackerCenterX;
+                let dirY = defenderCenterY - attackerCenterY;
+                let angle = Math.atan2(dirY, dirX) + Math.PI / 2; //rotate such that the top of the image points toward defender.
+
+                //get distance traveled
+                let maxDist = Math.hypot(defenderCenterX - attackerCenterX, defenderCenterY - attackerCenterY);
+                let currDist = clamp(lerp(0, maxDist, progress), maxDist);
+                //calculate opacity
+                const maxOpacity = 0.7;
+                let opacity;
+                if (progress < 0.2) {
+                    opacity = clamp(lerp(0, maxOpacity, progress / 0.2), maxOpacity);
+                } else if (progress < 0.7) {
+                    opacity = maxOpacity;
+                } else {
+                    opacity = clamp(lerp(maxOpacity, 0, (progress - 0.7) / 0.3), maxOpacity, progress / 0.2);
+                }
+
+                //draw
+                context.save();
+
+                context.translate(attackerCenterX, attackerCenterY);
+                context.rotate(angle);
+                context.globalAlpha = opacity;
+
+                context.drawImage(icon, -size/2, -size/2 - currDist, size, size);
+
+                context.restore();
+            }
+
+            //render slash
+            if (attack === 1) {
+                //build the spear image
+                let icon = buildIcon(slashIcon, attackerColor);
+                //calculate size and render location
+                const defaultSize = tileSide - 2;
+                let size = defaultSize;
+                if (critHit) {
+                    size = defaultSize * 1.5;
+                }
+                //get the positions we are animating between
+                let attackerCenterX = (attackerX + 0.5) * tileSide;
+                let attackerCenterY = (attackerY + 0.5) * tileSide;
+                let defenderCenterX = (defenderX + 0.5) * tileSide;
+                let defenderCenterY = (defenderY + 0.5) * tileSide;
+
+                //get direction from attacker to defender.
+                let dirX = defenderCenterX - attackerCenterX;
+                let dirY = defenderCenterY - attackerCenterY;
+                let angle = Math.atan2(dirY, dirX) + Math.PI / 2; //rotate such that the top of the image points toward defender.
+
+                //get distance traveled
+                let maxDist = Math.hypot(defenderCenterX - attackerCenterX, defenderCenterY - attackerCenterY);
+                let currDist = clamp(lerp(0, maxDist, progress), maxDist);
+                //calculate opacity
+                const maxOpacity = 0.7;
+                let opacity;
+                if (progress < 0.2) {
+                    opacity = clamp(lerp(0, maxOpacity, progress / 0.2), maxOpacity);
+                } else if (progress < 0.7) {
+                    opacity = maxOpacity;
+                } else {
+                    opacity = clamp(lerp(maxOpacity, 0, (progress - 0.7) / 0.3), maxOpacity, progress / 0.2);
+                }
+
+                //draw
+                context.save();
+
+                context.translate(attackerCenterX, attackerCenterY);
+                context.rotate(angle);
+                context.globalAlpha = opacity;
+
+                context.drawImage(icon, -size/2, -size/2 - currDist, size, size);
+
+                context.restore();
+            }
+
+            //render bludgeon
+            if (attack === 2) {
+                //build the shield image
+                let icon = buildIcon(bludgeonIcon, attackerColor);
+                //calculate size and render location
+                const startingSize = tileSide - 4;
+                const baseEndSize = tileSide + 4;
+                let endSize = baseEndSize;
+                if (critHit) {
+                    endSize *= 1.5;
+                }
+                let currSize = lerp(startingSize, endSize, progress);
+                let padding = (tileSide - currSize) / 2;
+                let screenX = attackerX * tileSide + padding;
+                let screenY = attackerY * tileSide + padding;
+                //calculate opacity
+                const maxOpacity = 0.7;
+                let opacity;
+                if (progress < 0.7) {
+                    opacity = maxOpacity;
+                } else {
+                    opacity = clamp(lerp(maxOpacity, 0, (progress - 0.7) / 0.3), maxOpacity);
+                }
+                //draw the wave
+                context.globalAlpha = opacity;
+                context.drawImage(icon, screenX, screenY, currSize, currSize);
+                context.globalAlpha = 1;
+            }
+        }
+    }
+}
+
+/**
+ * Helper to clamp between max and 0
+ */
+function clamp(val, max) {
+    return Math.max(0, Math.min(max, val));
+}
+
+/**
+ * Get a colored version of the icon we need
+ */
+function buildIcon(image, color) {
+    //init the map if necessary
+    if (meleeIconMap === null) {
+        meleeIconMap = new Map();
+    }
+
+    const key = `${image.src}-${color}`;
+    if (meleeIconMap.has(key)) { //if we already have something for this
+        return meleeIconMap.get(key);
+    }
+
+    const tempCanvas = document.createElement("canvas");
+    tempCanvas.width = image.naturalWidth;
+    tempCanvas.height = image.naturalHeight;
+    let tempContext = tempCanvas.getContext('2d');
+    tempContext.drawImage(image, 0, 0);
+    tempContext.globalCompositeOperation = "source-in"; //ensure we only recolor pixels that already are there.
+    tempContext.fillStyle = color;
+    tempContext.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+    //add to cache
+    meleeIconMap.set(key, tempCanvas);
+    return tempCanvas;
 }
 
 /**

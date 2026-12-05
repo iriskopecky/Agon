@@ -7,6 +7,7 @@ import com.iriskopecky.agon.game.runners.RunnerBridge;
 import com.iriskopecky.util.*;
 import com.iriskopecky.util.Attack.AttackType;
 import com.iriskopecky.util.Defense.DefenseType;
+import com.iriskopecky.agon.game.logic.BattleReplay.TickChanges.*;
 
 import java.util.*;
 
@@ -33,6 +34,7 @@ public class Battle {
     private ArrayList<TerasChange> terasChanges = null;
     private ArrayList<String> killedThisTick = null;
     private ArrayList<BattleReplay.FreshTeras> spawned;
+    private ArrayList<MeleeEvent> meleeEvents;
     //keep track of win conditions
     private ArrayList<Map.Entry<Long, TerasGlobalData>> winningTeams;
     private int tick;
@@ -125,6 +127,7 @@ public class Battle {
         killedThisTick = new ArrayList<>();
         portentsChanged = new ArrayList<>();
         spawned = new ArrayList<>();
+        meleeEvents = new ArrayList<>();
 
         //move the generator if necessary
         if (ticksTillGeneratorChange <= 0) {
@@ -365,6 +368,8 @@ public class Battle {
             //handle the crit mechanic
             boolean critHit = false;
             boolean critDefense = false;
+            int attackChoice = -1;
+            int defenseChoice = -1;
             //crit hit against reproducing defenders
             if (defender.isReproducing()) {
                 critHit = true;
@@ -376,6 +381,12 @@ public class Battle {
                 DefenseType defense = defenseWrapper == null ? null : defenseWrapper.defense();
                 if (attack == null && defense == null) {
                     continue;
+                }
+                if (attack != null) {
+                    attackChoice = attack.ordinal();
+                }
+                if (defense != null) {
+                    defenseChoice = defense.ordinal();
                 }
                 //decide if anybody got a critical defense or a critical hit
                 if (attack == null || (attack == AttackType.PIERCE && defense == DefenseType.DEFLECT
@@ -416,6 +427,11 @@ public class Battle {
             FightResult defenderResult = new FightResult(critHit, critDefense, killed, true, baseDamage);
             pendingFightResults.add(new PendingFightResult(attacker, attackerResult));
             pendingFightResults.add(new PendingFightResult(defender, defenderResult));
+
+            //build the melee event for rendering
+            MeleeEvent event = new MeleeEvent(attacker.getX(), attacker.getY(), attackChoice, defender.getX(),
+                    defender.getY(), defenseChoice, defender.getTemplateId(), attacker.getTemplateId(), critDefense, critHit);
+            meleeEvents.add(event);
         }
 
         return new MeleeAttackReturn(markedForDeath, pendingFightResults);
@@ -752,7 +768,7 @@ public class Battle {
             terataChanged.add(new BattleReplay.TickChanges.TerasChange(change.uuid, change.afterX, change.afterY, change.prevX, change.prevY, change.prevHealth, change.afterHealth, change.prevViewBoost, change.afterViewBoost, change.prevUpgradeSpending, change.afterUpgradeSpending));
         }
 
-        return new BattleReplay.TickChanges(portentChanges, generatorChangedThisTick, newTiles, oldTiles, updatedTeams, terataChanged, killedThisTick, spawned);
+        return new BattleReplay.TickChanges(portentChanges, generatorChangedThisTick, newTiles, oldTiles, updatedTeams, terataChanged, killedThisTick, spawned, meleeEvents);
     }
 
     /**
