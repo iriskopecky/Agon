@@ -175,7 +175,7 @@ function tick() {
  */
 function tickForward() {
     //if at the end, do nothing
-    if (currentTick >= numTicks - 1) {
+    if (currentTick >= tickChanges.length) {
         pause();
         return;
     }
