@@ -35,5 +35,16 @@ public record GameConfig(
         int mediumRangedAttackArrivalTime,
         int powerShotAttackDefaultDamage,
         int powerShotAttackArrivalTime,
-        int maxPortentsGatheredPerTick
+        int maxPortentsGatheredPerTick,
+        int hellfireArrivalTime,
+        int hellfireDefaultDamage,
+        int hellfireDefaultRadius,
+        int hellfireDefaultDamageFalloff,
+        int trapDefaultCount,
+        int trapDefaultImmobilizeTime,
+        int trapDefaultLifetime,
+        int trapDefaultPlaceRange,
+        int displacementDefaultRange,
+        int displacementDefaultMoveDist,
+        int immobilizeImmunityTime
 ) {}

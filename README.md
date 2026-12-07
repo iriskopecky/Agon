@@ -1,6 +1,7 @@
 # To Do List
 * Finish the game system
   * Magic Attacks
+    * Already implemented server-side (minus spell charge economy, post-immobilization immunity, user magic info), pending client side rendering.
     * Three attack options: 
       * Displacement: move a target to a position near them. 
         * Instant arrival, 1-2 tile range, move a teras some upgradable number of tiles (if that spot has no other teras).
@@ -16,6 +17,7 @@
       * Each teras starts with one. Every 5 ticks (upgradable) they get another. They can hold 3 (upgradeable) at a time.
       * So you wanna do a trap-displacement-fireball combo and get your archer buddy to power shot them as well? Gonna cost you 15 ticks worth of no spells.
   * Resource spending/upgrades
+  * Refactor meleeattack to be decided in its own method (ie target pos, allows a way to spend mauler resources) rather than in decide actions
 * Finish the game renderer
   * Teras selector (view detailed info on the teras, ie the team, its health, and stats like kills or portents collected individually) - this can go under the game canvas itself, selected when you click on a teras
   * A loading indicator while the battle takes place.

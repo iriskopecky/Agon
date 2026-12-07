@@ -81,7 +81,11 @@ public class StartBattleController {
                 requestBody.gameMaxTicks, requestBody.portentsToReproduce, requestBody.reproductionRecoveryTime,
                 requestBody.shortRangedAttackRange, requestBody.shortRangedAttackDefaultDamage, requestBody.shortRangedAttackArrivalTime,
                 requestBody.mediumRangedAttackDefaultDamage, requestBody.mediumRangedAttackArrivalTime,
-                requestBody.powerShotAttackDefaultDamage, requestBody.powerShotAttackArrivalTime, requestBody.maxPortentsGatheredPerTick);
+                requestBody.powerShotAttackDefaultDamage, requestBody.powerShotAttackArrivalTime, requestBody.maxPortentsGatheredPerTick,
+                requestBody.hellfireArrivalTime, requestBody.hellfireDefaultDamage, requestBody.hellfireDefaultRadius,
+                requestBody.hellfireDefaultDamageFalloff, requestBody.trapDefaultCount, requestBody.trapDefaultImmobilizeTime,
+                requestBody.trapDefaultLifetime, requestBody.trapDefaultPlaceRange, requestBody.displacementDefaultRange,
+                requestBody.displacementDefaultMoveDist, requestBody.immobilizeImmunityTime);
 
         //start the battle.
         String battleId = battleService.prepBattle(config);
@@ -121,7 +125,18 @@ public class StartBattleController {
         int mediumRangedAttackArrivalTime,
         int powerShotAttackDefaultDamage,
         int powerShotAttackArrivalTime,
-        int maxPortentsGatheredPerTick
+        int maxPortentsGatheredPerTick,
+        int hellfireArrivalTime,
+        int hellfireDefaultDamage,
+        int hellfireDefaultRadius,
+        int hellfireDefaultDamageFalloff,
+        int trapDefaultCount,
+        int trapDefaultImmobilizeTime,
+        int trapDefaultLifetime,
+        int trapDefaultPlaceRange,
+        int displacementDefaultRange,
+        int displacementDefaultMoveDist,
+        int immobilizeImmunityTime
     ) {}
 
     public record TerasPair(

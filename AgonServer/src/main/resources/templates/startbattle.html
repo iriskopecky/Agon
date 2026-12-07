@@ -64,6 +64,15 @@
         <div id="combat-config" class="config-section">
             <h6>Combat Config</h6>
             <div class="combat-config-label-pair label-pair">
+                <label for="base-regen-input">Base Regen</label>
+                <input type="number" placeholder="#" id="base-regen-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="starting-health-input">Starting Health</label>
+                <input type="number" placeholder="#" id="starting-health-input" value="10" required>
+            </div>
+            <
+            <div class="combat-config-label-pair label-pair">
                 <label for="attack-crit-input">Critical Hit Damage Multiplier</label>
                 <input type="number" step="0.01" placeholder="#" id="attack-crit-input" value="1.5" required>
             </div>
@@ -72,20 +81,12 @@
                 <input type="number" step="0.01" placeholder="#" id="defense-crit-input" value="0.5" required>
             </div>
             <div class="combat-config-label-pair label-pair">
-                <label for="base-regen-input">Base Regen</label>
-                <input type="number" placeholder="#" id="base-regen-input" value="1" required>
-            </div>
-            <div class="combat-config-label-pair label-pair">
                 <label for="base-melee-input">Base Melee Damage</label>
-                <input type="number" placeholder="#" id="base-melee-input" value="1" required>
+                <input type="number" placeholder="#" id="base-melee-input" value="2" required>
             </div>
             <div class="combat-config-label-pair label-pair">
                 <label for="base-range-input">Base Melee Range</label>
                 <input type="number" placeholder="#" id="base-range-input" value="1" required>
-            </div>
-            <div class="combat-config-label-pair label-pair">
-                <label for="starting-health-input">Starting Health</label>
-                <input type="number" placeholder="#" id="starting-health-input" value="3" required>
             </div>
             <div class="combat-config-label-pair label-pair">
                 <label for="short-range-input">Close Ranged Attack Max Distance</label>
@@ -93,7 +94,7 @@
             </div>
             <div class="combat-config-label-pair label-pair">
                 <label for="short-damage-input">Close Ranged Attack Damage</label>
-                <input type="number" placeholder="#" id="short-damage-input" value="1" required>
+                <input type="number" placeholder="#" id="short-damage-input" value="3" required>
             </div>
             <div class="combat-config-label-pair label-pair">
                 <label for="short-time-input">Close Ranged Attack Time to Arrive</label>
@@ -101,7 +102,7 @@
             </div>
             <div class="combat-config-label-pair label-pair">
                 <label for="medium-damage-input">Long Ranged Attack Damage</label>
-                <input type="number" placeholder="#" id="medium-damage-input" value="2" required>
+                <input type="number" placeholder="#" id="medium-damage-input" value="8" required>
             </div>
             <div class="combat-config-label-pair label-pair">
                 <label for="medium-time-input">Long Ranged Attack Time to Arrive</label>
@@ -109,11 +110,55 @@
             </div>
             <div class="combat-config-label-pair label-pair">
                 <label for="power-damage-input">Power Shot Ranged Attack Damage</label>
-                <input type="number" placeholder="#" id="power-damage-input" value="6" required>
+                <input type="number" placeholder="#" id="power-damage-input" value="16" required>
             </div>
             <div class="combat-config-label-pair label-pair">
                 <label for="power-time-input">Power Shot Ranged Attack Time to Arrive</label>
                 <input type="number" placeholder="#" id="power-time-input" value="4" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="hellfire-arrival-input">Hellfire Time to Arrive</label>
+                <input type="number" placeholder="#" id="hellfire-arrival-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="hellfire-damage-input">Hellfire Damage</label>
+                <input type="number" placeholder="#" id="hellfire-damage-input" value="5" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="hellfire-radius-input">Hellfire Radius</label>
+                <input type="number" placeholder="#" id="hellfire-radius-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="hellfire-damage-falloff-input">Hellfire Damage Falloff</label>
+                <input type="number" placeholder="#" id="hellfire-damage-falloff-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="trap-count-input">Trap Count</label>
+                <input type="number" placeholder="#" id="trap-count-input" value="2" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="trap-immobilize-time-input">Trap Immobilize Time Input</label>
+                <input type="number" placeholder="#" id="trap-immobilize-time-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="trap-lifetime-input">Trap Lifetime</label>
+                <input type="number" placeholder="#" id="trap-lifetime-input" value="3" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="trap-place-range-input">Trap Placement Range</label>
+                <input type="number" placeholder="#" id="trap-place-range-input" value="2" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="displacement-range-input">Displacement Range</label>
+                <input type="number" placeholder="#" id="displacement-range-input" value="2" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="displacement-dist-input">Displacement Move Distance</label>
+                <input type="number" placeholder="#" id="displacement-dist-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="immobilize-immunity-input">Immobilization Immunity Time</label>
+                <input type="number" placeholder="#" id="immobilize-immunity-input" value="2" required>
             </div>
         </div>
         <div id="view-config" class="config-section">

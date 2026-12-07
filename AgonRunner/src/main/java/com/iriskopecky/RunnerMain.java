@@ -124,6 +124,14 @@ public class RunnerMain {
                     }
                     break;
                 }
+                case MAGIC_ATTACK: {
+                    if (terasInstances.containsKey(message.target())) {
+                        PlayerTeras teras = terasInstances.get(message.target());
+                        MagicAttack attack = teras.makeMagicAttack();
+                        response = new Response(message.target(), Response.ResponseType.MAGIC_ATTACK, attack);
+                    }
+                    break;
+                }
                 case SPEND_RESOURCES: {
                     Pair<UpgradeState, PortentState> statePair = mapper.convertValue(message.data(), new TypeReference<>() {});
                     if (terasInstances.containsKey(message.target())) {

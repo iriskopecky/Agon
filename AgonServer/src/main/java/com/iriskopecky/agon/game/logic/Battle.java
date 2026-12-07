@@ -45,6 +45,8 @@ public class Battle {
     private final ArrayList<MatePair> pairsPendingReproduction;
     //keep track of projectiles pending fall
     private final ArrayList<Projectile> pendingProjectiles;
+    private final ArrayList<PendingHellfire> pendingHellfire;
+    private final HashMap<Position, Trap> traps;
 
     /**
      * Initialize the board to be ready for a fight.
@@ -71,8 +73,10 @@ public class Battle {
         //init errorMessage to the no-error state
         error = null;
 
-        //handle projectiles
+        //handle combat elems spawned on the board.
         pendingProjectiles = new ArrayList<>();
+        pendingHellfire = new ArrayList<>();
+        traps = new HashMap<>();
     }
 
     /**
@@ -151,7 +155,7 @@ public class Battle {
         //ranged attack spawn projectiles
         spawnProjectiles(parsedActions);
 
-        //process all attacks
+        //process all remaining attacks
         handleAttacks(parsedActions);
 
         //process regens
@@ -224,6 +228,7 @@ public class Battle {
         ArrayList<ServerTeras> terasPendingRegen = new ArrayList<>();
         ArrayList<ServerTeras> terasPendingScanRangeBoost = new ArrayList<>();
         ArrayList<ServerTeras> terasPendingRangedAttack = new ArrayList<>();
+        ArrayList<ServerTeras> terasPendingMagicAttack = new ArrayList<>();
 
         //for every teras, ask what action they wish to perform and store it for execution
         for (ServerTeras teras : players) {
@@ -242,6 +247,10 @@ public class Battle {
                 //mark ranged actions for handling
                 if (primary == RANGED_ATTACK) {
                     terasPendingRangedAttack.add(teras);
+                }
+                //mark spells for handling
+                if (primary == SPELL_ATTACK) {
+                    terasPendingMagicAttack.add(teras);
                 }
                 //mark resource collection for handling
                 if (primary == GATHER_PORTENT) {
@@ -272,8 +281,8 @@ public class Battle {
         }
 
         //build the wrapper and return
-        return new ActionWrapper(validatedResult, meleeActionPairs, terasPendingResourceCollection,
-                terasPendingMove, terasPendingRegen, terasPendingScanRangeBoost, terasPendingRangedAttack);
+        return new ActionWrapper(validatedResult, meleeActionPairs, terasPendingResourceCollection, terasPendingMove,
+                terasPendingRegen, terasPendingScanRangeBoost, terasPendingRangedAttack, terasPendingMagicAttack);
     }
 
     /**
@@ -472,9 +481,8 @@ public class Battle {
 
     /**
      * Handle all projectiles currently pending arrival.
-     * @return The new up-to-date set of teras who have been killed this tick.
      */
-    private Set<ServerTeras> handlePendingProjectiles(Set<ServerTeras> alreadyKilled) {
+    private void handlePendingProjectiles(Set<ServerTeras> alreadyKilled, Set<ServerTeras> immune) {
         Set<Projectile> markedForDeletion = new HashSet<>();
 
         //for every projectile that needs handling
@@ -485,7 +493,7 @@ public class Battle {
                 ServerTeras hit = projectile.pos.getOccupant();
                 boolean didHit = false;
                 //if we hit something
-                if (hit != null) {
+                if (hit != null && !immune.contains(hit)) {
                     didHit = true;
                     int prevHealth = hit.getCurrentHealth();
                     boolean killed = hit.applyDamage(projectile.damage);
@@ -506,10 +514,172 @@ public class Battle {
                 projectile.ticks--;
             }
         }
-
         pendingProjectiles.removeAll(markedForDeletion);
+    }
 
-        return alreadyKilled;
+    /**
+     * Handle spells that will be cast this tick.
+     * @param wrapper The actions this tick.
+     * @param alreadyDead The set of teras already dead.
+     */
+    private Set<ServerTeras> handleSpells(ActionWrapper wrapper, Set<ServerTeras> alreadyDead) {
+        //handle already-pending hellfire
+        Set<PendingHellfire> toRemove = new HashSet<>();
+        for (PendingHellfire pending : pendingHellfire) {
+            pending.ticks--;
+            //if the hellfire is spawning this tick.
+            if (pending.ticks <= 0) {
+                toRemove.add(pending);
+                //get those hit
+                Set<ServerTeras> hit = new HashSet<>();
+                pending.impactedPositions.forEach((pos) -> {
+                    if (pos.isPositionOccupied()) {
+                        hit.add(pos.getOccupant());
+                    }
+                });
+                //apply damage
+                hit.forEach((teras) -> {
+                    int distance = pending.pos.getComponentDistance(board.getGamePos(teras.getX(), teras.getY()),
+                            board.getWidth(), board.getHeight());
+                    int damage = Math.max(pending.damage - pending.damageFalloff * distance, 0);
+                    int prevHealth = teras.getCurrentHealth();
+                    boolean killed = teras.applyDamage(damage);
+                    if (killed) {
+                        alreadyDead.add(teras);
+                    } else { //note down the damage dealt
+                        TerasChange.updateTerasChange(terasChanges, teras.getX(), teras.getY(), teras.getX(), teras.getY(),
+                                prevHealth, teras.getCurrentHealth(), teras.isVisualRangeBoosted(), teras.isVisualRangeBoosted(),
+                                teras.getSpentOnUpgrades(), teras.getSpentOnUpgrades(), teras.getUUID());
+                    }
+                });
+            }
+        }
+        pendingHellfire.removeAll(toRemove);
+
+        //handle pending traps
+        Set<Position> trapsToRemove = new HashSet<>();
+        for (Map.Entry<Position, Trap> trapEntry : traps.entrySet()) {
+            //check if we need to remove the trap
+            if (trapEntry.getValue().remainingLifetime <= 0) {
+                trapsToRemove.add(trapEntry.getKey());
+            } else {
+                trapEntry.getValue().remainingLifetime--;
+            }
+        }
+        trapsToRemove.forEach((traps::remove));
+
+        Set<ServerTeras> displaced = new HashSet<>();
+        //ensure order is randomized, important for displacement.
+        Collections.shuffle(wrapper.terasPendingMagicAttack, seededRandom);
+        //handle spell choices this tick
+        for (ServerTeras teras : wrapper.terasPendingMagicAttack) {
+            MagicAttack choice = teras.magicAttack();
+            //ensure at least one choice has been made
+            if (choice == null || (choice.displacement() == null && choice.hellfire() == null && choice.traps() == null)) {
+                continue;
+            }
+
+            //handle hellfire spawning
+            if (choice.hellfire() != null) {
+                int x = choice.hellfire().x();
+                int y = choice.hellfire().y();
+                int damage = teras.getCurrentHellfireDamage();
+                int damageFalloff = teras.getCurrentHellfireDamageFalloff();
+                int radius = teras.getCurrentHellfireRadius();
+                PendingHellfire hellfire = new PendingHellfire(board.getGamePos(x, y), radius,
+                        config.hellfireArrivalTime(), damage, damageFalloff, teras, board);
+                pendingHellfire.add(hellfire);
+                continue;
+            }
+
+            //handle traps spawning
+            if (choice.traps() != null) {
+                if (choice.traps().coords() == null) continue;
+                //for each coord
+                int spawned = 0;
+                for (Pair<Integer, Integer> xyCoord : choice.traps().coords()) {
+                    if (xyCoord == null || xyCoord.first() == null || xyCoord.second() == null) continue;
+
+                    //if the teras has spawned all of its traps
+                    if (spawned >= teras.getCurrentTrapSpawnCount()) {
+                        break;
+                    }
+                    int x = xyCoord.first();
+                    int y = xyCoord.second();
+                    Position pos = board.getGamePos(x, y);
+                    int dist = pos.getComponentDistance(board.getGamePos(teras.getX(), teras.getY()), board.getWidth(), board.getHeight());
+                    //if you can't place a trap there, don't place it but let the user spawn an extra in recompense
+                    if (traps.containsKey(pos) || pos.isPositionOccupied() || dist > teras.getCurrentTrapPlaceRange()) {
+                        continue;
+                    }
+                    //place the trap
+                    Trap trap = new Trap(pos, teras.getCurrentTrapImmobilizeTime(), teras.getCurrentTrapLifetime(), teras);
+                    traps.put(pos, trap);
+                    spawned++;
+                }
+                continue;
+            }
+
+            // handle displacement
+            Position from = board.getGamePos(choice.displacement().fromX(), choice.displacement().fromY());
+            Position to = board.getGamePos(choice.displacement().toX(), choice.displacement().toY());
+            //if this is a miss, skip
+            if (!from.isPositionOccupied()) {
+                continue;
+            }
+            //if to is not somewhere we can put a teras, skip
+            if (to.isPositionOccupied()) {
+                continue;
+            }
+            //ensure to is within range of from
+            int moveDist = from.getComponentDistance(to, board.getWidth(), board.getHeight());
+            if (moveDist > teras.getCurrentDisplacementMoveDist()) {
+                continue;
+            }
+
+            //ensure from is within range of the caster
+            int range = board.getGamePos(teras.getX(), teras.getY()).getComponentDistance(from, board.getWidth(), board.getHeight());
+            if (range > teras.getCurrentDisplacementRange()) {
+                continue;
+            }
+
+            //ensure the caster is not targeting themselves while immobilized
+            if (from.getOccupant().getUUID().equals(teras.getUUID()) && teras.isImmobilized()) {
+                continue;
+            }
+
+            //at this point we can make the displacement
+            ServerTeras toMove = from.getOccupant();
+            from.removeOccupyingTeras(toMove);
+            to.addOccupyingTeras(toMove);
+            toMove.setPos(to.getCoords());
+            handleTrapTrigger(toMove, true);
+            displaced.add(toMove);
+            TerasChange.updateTerasChange(terasChanges, from.getX(), from.getY(),
+                    to.getX(), to.getY(),
+                    toMove.getCurrentHealth(), toMove.getCurrentHealth(), toMove.isVisualRangeBoosted(),
+                    toMove.isVisualRangeBoosted(), toMove.getSpentOnUpgrades(), toMove.getSpentOnUpgrades(), toMove.getUUID());
+        }
+
+        return displaced;
+    }
+
+    /**
+     * Helper to trigger any traps that the teras might have stepped on when it moved to its current position.
+     * @param moved The teras that moved.
+     */
+    private void handleTrapTrigger(ServerTeras moved, boolean displaced) {
+        Position pos = board.getGamePos(moved.getX(), moved.getY());
+        if (traps.containsKey(pos)) {
+            Trap trap = traps.get(pos);
+            int immobilizeTime = trap.immobilizeTime - moved.getCurrentTrapImmobilizeResistance();
+            if (immobilizeTime > 0) {
+                //if we stepped into the trap (without displacement), we have already moved and need to block movement for an extra tick
+                immobilizeTime = displaced ? immobilizeTime : immobilizeTime + 1;
+                moved.setImmobilized(immobilizeTime);
+            }
+            traps.remove(pos);
+        }
     }
 
     /**
@@ -522,6 +692,11 @@ public class Battle {
 
         //for each teras to move, process it
         for (ServerTeras teras : wrapper.terasPendingMove()) {
+            //if the teras is immobilized, skip it.
+            if (teras.isImmobilized()) {
+                continue;
+            }
+
             Move move = teras.move();
 
             //if the user gave an invalid move, skip their turn
@@ -542,6 +717,7 @@ public class Battle {
             oldPos.removeOccupyingTeras(teras);
             newPos.addOccupyingTeras(teras);
             teras.setPos(newPos.getCoords());
+            handleTrapTrigger(teras, false);
 
             //note down the pos change
             TerasChange.updateTerasChange(terasChanges, oldPos.getX(), oldPos.getY(),
@@ -559,6 +735,11 @@ public class Battle {
 
         while (!toProcess.isEmpty()) {
             ServerTeras current = toProcess.getLast();
+            if (current.isReproducing()) {
+                toProcess.removeLast();
+                continue;
+            }
+
             ArrayList<ServerTeras> neighbors = neighbors(current);
 
             //filter for viable matches.
@@ -682,9 +863,12 @@ public class Battle {
             pending.teras.fightResult(pending.result);
         });
 
-        //handle ranged projectiles falling
-        Set<ServerTeras> killed = handlePendingProjectiles(result.killed);
+        //handle spells
+        Set<ServerTeras> killed = result.killed;
+        Set<ServerTeras> immuneToProjectilesDueToDisplacement = handleSpells(parsedActions, killed);
 
+        //handle ranged projectiles falling
+        handlePendingProjectiles(result.killed, immuneToProjectilesDueToDisplacement);
 
         //clear the killed
         players.removeAll(killed);
@@ -692,9 +876,11 @@ public class Battle {
         parsedActions.terasPendingResourceCollection().removeAll(killed);
         parsedActions.terasPendingRegen().removeAll(killed);
         parsedActions.terasPendingScanRangeBoost().removeAll(killed);
+        pairsPendingReproduction.removeIf((pair) -> pair.first.isDead() || pair.second.isDead());
         killed.forEach((dead) -> {
             board.getGamePos(dead.getX(), dead.getY()).removeOccupyingTeras(dead);
             killedThisTick.add(dead.getUUID());
+
             //tally the death in the scoreboard
             TerasGlobalData data = globalData.get(dead.getTemplateId());
             int prevAlive = data.surviving;
@@ -710,6 +896,8 @@ public class Battle {
         for (ServerTeras teras : players) {
             boolean prevState = teras.isVisualRangeBoosted();
             teras.tickDownViewDist();
+            teras.tickDownImmobilized();
+            teras.tickDownReproduction();
             boolean afterState = teras.isVisualRangeBoosted();
             //update the state (if this tick down ended the visual boost.
             if (prevState != afterState) {
@@ -945,7 +1133,8 @@ public class Battle {
             ArrayList<ServerTeras> terasPendingMove,
             ArrayList<ServerTeras> terasPendingRegen,
             ArrayList<ServerTeras> terasPendingScanRangeBoost,
-            ArrayList<ServerTeras> terasPendingRangedAttack
+            ArrayList<ServerTeras> terasPendingRangedAttack,
+            ArrayList<ServerTeras> terasPendingMagicAttack
     ) {}
 
     record PendingFightResult(
@@ -986,6 +1175,53 @@ public class Battle {
             this.damage = damage;
             this.owner = owner;
             this.type = type;
+        }
+    }
+
+    static class PendingHellfire {
+        public Position pos;
+        public int radius;
+        public Set<Position> impactedPositions;
+        public int startingTicks;
+        public int ticks;
+        public int damage;
+        public int damageFalloff;
+        public ServerTeras owner;
+
+        public PendingHellfire(Position pos, int radius, int timeToArrive, int damage, int damageFalloff, ServerTeras owner, GameBoard board) {
+            this.pos = pos;
+            this.radius = radius;
+            this.startingTicks = timeToArrive;
+            this.ticks = startingTicks;
+            this.damage = damage;
+            this.damageFalloff = damageFalloff;
+            this.owner = owner;
+            this.impactedPositions = new HashSet<>();
+            //get all positions
+            for (int x = -radius; x <= radius; x++) {
+                int xCoord = x + pos.getX();
+                for (int y = -radius; y <= radius; y++) {
+                    int yCoord = y + pos.getY();
+                    Position resolved = board.getGamePos(xCoord, yCoord);
+                    impactedPositions.add(resolved);
+                }
+            }
+        }
+    }
+
+    static class Trap {
+        public Position pos;
+        public int immobilizeTime;
+        public int startingLifetime;
+        public int remainingLifetime;
+        public ServerTeras owner;
+
+        public Trap(Position pos, int immobilizeTime, int lifetime, ServerTeras owner) {
+            this.pos = pos;
+            this.immobilizeTime = immobilizeTime;
+            this.startingLifetime = lifetime;
+            this.remainingLifetime = startingLifetime;
+            this.owner = owner;
         }
     }
 

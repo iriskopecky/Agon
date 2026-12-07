@@ -54,6 +54,17 @@ function startBattle() {
     let powerDamage = document.getElementById("power-damage-input").valueAsNumber;
     let powerTime = document.getElementById("power-time-input").valueAsNumber;
     let portentsPerTick = document.getElementById("portents-per-tick-input").valueAsNumber;
+    let hellfireArrival = document.getElementById("hellfire-arrival-input").valueAsNumber;
+    let hellfireDamage = document.getElementById("hellfire-damage-input").valueAsNumber;
+    let hellfireRadius = document.getElementById("hellfire-radius-input").valueAsNumber;
+    let hellfireFalloff = document.getElementById("hellfire-damage-falloff-input").valueAsNumber;
+    let trapCount = document.getElementById("trap-count-input").valueAsNumber;
+    let trapImmobilizeTime = document.getElementById("trap-immobilize-time-input").valueAsNumber;
+    let trapLifetime = document.getElementById("trap-lifetime-input").valueAsNumber;
+    let trapPlaceRange = document.getElementById("trap-place-range-input").valueAsNumber;
+    let displacementRange = document.getElementById("displacement-range-input").valueAsNumber;
+    let displacementDist = document.getElementById("displacement-dist-input").valueAsNumber;
+    let immobilizeImmunity = document.getElementById("immobilize-immunity-input").valueAsNumber;
     //send request
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
     const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
@@ -93,7 +104,18 @@ function startBattle() {
             mediumRangedAttackArrivalTime: mediumTime,
             powerShotAttackDefaultDamage: powerDamage,
             powerShotAttackArrivalTime: powerTime,
-            maxPortentsGatheredPerTick: portentsPerTick
+            maxPortentsGatheredPerTick: portentsPerTick,
+            hellfireArrivalTime: hellfireArrival,
+            hellfireDamageTime: hellfireDamage,
+            hellfireDefaultRadius: hellfireRadius,
+            hellfireDefaultDamageFalloff: hellfireFalloff,
+            trapDefaultCount: trapCount,
+            trapDefaultImmobilizeTime: trapImmobilizeTime,
+            trapDefaultLifetime: trapLifetime,
+            trapDefaultPlaceRange: trapPlaceRange,
+            displacementDefaultRange: displacementRange,
+            displacementDefaultMoveDist: displacementDist,
+            immobilizeImmunityTime: immobilizeImmunity
         })
     }).then(response => {
         if (response.ok) {

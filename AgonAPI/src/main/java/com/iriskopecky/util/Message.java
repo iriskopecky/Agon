@@ -16,6 +16,7 @@ public record Message(
         DEFEND,
         FIGHT_RESULT,
         ARROW_RESULT,
+        MAGIC_ATTACK,
         SPEND_RESOURCES,
         SHOULD_MATE,
         MOVE,

@@ -41,7 +41,7 @@ public class ViewWrapperUtils {
      */
     public static TerasView genTerasView(ServerTeras teras) {
         if (teras == null) return null;
-        return new TerasView(teras.getIdentifier());
+        return new TerasView(teras.getChosenLabel());
     }
 
     /**
