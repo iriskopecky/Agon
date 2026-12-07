@@ -34,5 +34,6 @@ public record GameConfig(
         int mediumRangedAttackDefaultDamage,
         int mediumRangedAttackArrivalTime,
         int powerShotAttackDefaultDamage,
-        int powerShotAttackArrivalTime
+        int powerShotAttackArrivalTime,
+        int maxPortentsGatheredPerTick
 ) {}

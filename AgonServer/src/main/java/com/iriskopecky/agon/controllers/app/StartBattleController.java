@@ -81,7 +81,7 @@ public class StartBattleController {
                 requestBody.gameMaxTicks, requestBody.portentsToReproduce, requestBody.reproductionRecoveryTime,
                 requestBody.shortRangedAttackRange, requestBody.shortRangedAttackDefaultDamage, requestBody.shortRangedAttackArrivalTime,
                 requestBody.mediumRangedAttackDefaultDamage, requestBody.mediumRangedAttackArrivalTime,
-                requestBody.powerShotAttackDefaultDamage, requestBody.powerShotAttackArrivalTime);
+                requestBody.powerShotAttackDefaultDamage, requestBody.powerShotAttackArrivalTime, requestBody.maxPortentsGatheredPerTick);
 
         //start the battle.
         String battleId = battleService.prepBattle(config);
@@ -120,7 +120,8 @@ public class StartBattleController {
         int mediumRangedAttackDefaultDamage,
         int mediumRangedAttackArrivalTime,
         int powerShotAttackDefaultDamage,
-        int powerShotAttackArrivalTime
+        int powerShotAttackArrivalTime,
+        int maxPortentsGatheredPerTick
     ) {}
 
     public record TerasPair(

@@ -154,7 +154,7 @@ public class GameBoard {
 
         public void addPortent() {portents++;}
 
-        public void removePortent() {portents--;}
+        public void removePortent() {portents = Math.max(portents - 1, 0);}
 
         public ArrayList<ServerTeras> getOccupyingTeras() {return occupyingTeras;}
 

@@ -15,7 +15,6 @@
     * Sounds OP? I thought of that. Every spell costs a spell charge.
       * Each teras starts with one. Every 5 ticks (upgradable) they get another. They can hold 3 (upgradeable) at a time.
       * So you wanna do a trap-displacement-fireball combo and get your archer buddy to power shot them as well? Gonna cost you 15 ticks worth of no spells.
-  * Grab all portents in the same tick from the current tile. Assess if we need a gathering limit
   * Resource spending/upgrades
 * Finish the game renderer
   * Teras selector (view detailed info on the teras, ie the team, its health, and stats like kills or portents collected individually) - this can go under the game canvas itself, selected when you click on a teras

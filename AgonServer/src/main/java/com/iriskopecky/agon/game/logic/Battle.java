@@ -311,14 +311,17 @@ public class Battle {
                 //grab the value before the change for tracking
                 int posBefore = position.getPortents();
                 //execute the change
-                position.removePortent();
+                for (int i = 0; i < config.maxPortentsGatheredPerTick(); i++) {
+                    position.removePortent();
+                }
                 //store the result
                 PortentsChangedPosition.updatePortentsChanged(portentsChanged, posBefore, position.getPortents(), position);
                 //update teamwide portent counts
+                int added = posBefore - position.getPortents();
                 int before = globalData.get(teras.getTemplateId()).portents;
-                globalData.get(teras.getTemplateId()).portents++;
+                globalData.get(teras.getTemplateId()).portents += added;
                 int alive = globalData.get(teras.getTemplateId()).surviving;
-                GlobalDataChange.updateGlobalChange(teamChanges, before, before + 1, alive, alive, teras.getTemplateId());
+                GlobalDataChange.updateGlobalChange(teamChanges, before, before + added, alive, alive, teras.getTemplateId());
             }
         }
     }

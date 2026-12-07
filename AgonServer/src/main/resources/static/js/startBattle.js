@@ -53,6 +53,7 @@ function startBattle() {
     let mediumTime = document.getElementById("medium-time-input").valueAsNumber;
     let powerDamage = document.getElementById("power-damage-input").valueAsNumber;
     let powerTime = document.getElementById("power-time-input").valueAsNumber;
+    let portentsPerTick = document.getElementById("portents-per-tick-input").valueAsNumber;
     //send request
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
     const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
@@ -91,7 +92,8 @@ function startBattle() {
             mediumRangedAttackDefaultDamage: mediumDamage,
             mediumRangedAttackArrivalTime: mediumTime,
             powerShotAttackDefaultDamage: powerDamage,
-            powerShotAttackArrivalTime: powerTime
+            powerShotAttackArrivalTime: powerTime,
+            maxPortentsGatheredPerTick: portentsPerTick
         })
     }).then(response => {
         if (response.ok) {
