@@ -1,5 +1,7 @@
 package com.iriskopecky.agon.game.logic;
 
+import com.iriskopecky.util.RangedAttack;
+
 import java.util.ArrayList;
 import java.util.Map;
 
@@ -33,7 +35,9 @@ public record BattleReplay(
             ArrayList<TerasChange> terasChanges,
             ArrayList<String> killed,
             ArrayList<FreshTeras> spawned,
-            ArrayList<MeleeEvent> meleeEvents
+            ArrayList<MeleeEvent> meleeEvents,
+            ArrayList<PendingProjectileView> pendingProjectiles,
+            ArrayList<ProjectileImpactEvent> projectileImpactEvent
     ) {
         public record PortentChange(int before, int after, int x, int y) {};
         public record TeamChange(int prevPortents, int afterPortents, int prevAlive, int afterAlive, long teamId) {};
@@ -62,6 +66,22 @@ public record BattleReplay(
                 boolean criticalDefense,
                 boolean criticalHit
         ) {};
+        public record PendingProjectileView(
+                long ownerId,
+                int x,
+                int y,
+                int originX,
+                int originY,
+                int maxTicks,
+                int ticks,
+                RangedAttack.RangedAttackType type
+        ) {}
+        public record ProjectileImpactEvent(
+                int x,
+                int y,
+                RangedAttack.RangedAttackType type,
+                String ownerId
+        ) {}
     }
 
     public record TerataTeam(

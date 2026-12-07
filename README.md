@@ -1,12 +1,5 @@
 # To Do List
 * Finish the game system
-  * Ranged Attacks
-    * Three different attack options: 
-      * short range (fire within idk 5-7 tiles but less damage, arrives in 1 tick)
-      * normal (full board range, less damage than full but still respectable, arrives in idk 2 ticks)
-      * power/max/heavy (full board range, full gamba damage single most damage in the game, arrives in idk 4 ticks or smth)
-        * The synergy with trap is insane btw.
-    * No defense except to not be at the tile when it arrives (upgrade to see nearby arrows)
   * Magic Attacks
     * Three attack options: 
       * Displacement: move a target to a position near them. 

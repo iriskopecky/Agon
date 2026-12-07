@@ -12,7 +12,9 @@ public record ActionPair(PrimaryAction primary, SecondaryAction secondary,
                          SecondaryAction primarySubstitute, int targetX, int targetY) {
 
     public enum PrimaryAction {
-        MELEE, //if this is selected, targetX and targetY must be within +/- 1 of the teras' current pos
+        MELEE_ATTACK, //if this is selected, targetX and targetY must be within +/- 1 of the teras' current pos
+        RANGED_ATTACK, //choose to make a ranged attack this tick
+        SPELL_ATTACK, //choose to make a spell attack this tick
         GATHER_PORTENT, //gather the portent on the current square (happens before move, so CAN be combined with move)
         REPLACE_WITH_SECONDARY //take an additional secondary action instead (primarySubstitute must be set)
     }

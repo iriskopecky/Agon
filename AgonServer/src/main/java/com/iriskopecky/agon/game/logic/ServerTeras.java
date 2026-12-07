@@ -37,6 +37,14 @@ public class ServerTeras {
     private final int maxReproduceRecoveryTime;
     private int currentRecoveryTimer;
     private int spentOnUpgrades;
+    private int defaultShortRangeAttackDistance;
+    private int currentShortRangeAttackDistance;
+    private int defaultShortRangeDamage;
+    private int currentShortRangeDamage;
+    private int defaultMediumRangeDamage;
+    private int currentMediumRangeDamage;
+    private int defaultPowerShotDamage;
+    private int currentPowerShotDamage;
 
     public ServerTeras(GameConfig config, Teras templateTeras, Coord startingPos, RunnerBridge bridge, Battle battle) {
         //handle messaging the runner
@@ -63,6 +71,14 @@ public class ServerTeras {
         this.maxReproduceRecoveryTime = config.reproductionRecoveryTime();
         this.teras = templateTeras;
         this.spentOnUpgrades = 0;
+        this.defaultShortRangeAttackDistance = config.shortRangedAttackRange();
+        this.currentShortRangeAttackDistance = defaultShortRangeAttackDistance;
+        this.defaultShortRangeDamage = config.shortRangedAttackDefaultDamage();
+        this.currentShortRangeDamage = defaultShortRangeDamage;
+        this.defaultMediumRangeDamage = config.mediumRangedAttackDefaultDamage();
+        this.currentMediumRangeDamage = defaultMediumRangeDamage;
+        this.defaultPowerShotDamage = config.powerShotAttackDefaultDamage();
+        this.currentPowerShotDamage = defaultPowerShotDamage;
     }
 
     /**
@@ -93,8 +109,8 @@ public class ServerTeras {
      * Ask the player teras for their attack choice.
      */
     public Attack attack(TerasView defender) {
-        Response response = bridge.sendMessage(new Message(uuid, Message.Command.ATTACK, defender), battle);
-        if (response == null || response.response() != Response.ResponseType.ATTACK) return null;
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.MELEE_ATTACK, defender), battle);
+        if (response == null || response.response() != Response.ResponseType.MELEE_ATTACK) return null;
         return mapper.convertValue(response.data(), Attack.class);
     }
 
@@ -108,10 +124,26 @@ public class ServerTeras {
     }
 
     /**
+     * Ask the player teras for their attack choice.
+     */
+    public RangedAttack makeRangedAttack() {
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.RANGED_ATTACK, null), battle);
+        if (response == null || response.response() != Response.ResponseType.RANGED_ATTACK) return null;
+        return mapper.convertValue(response.data(), RangedAttack.class);
+    }
+
+    /**
      * Inform the player teras of the result of a fight
      */
     public void fightResult(FightResult result) {
         bridge.sendMessage(new Message(uuid, Message.Command.FIGHT_RESULT, result), battle);
+    }
+
+    /**
+     * Inform the player teras of the result of a fight
+     */
+    public void projectileResult(ProjectileResult result) {
+        bridge.sendMessage(new Message(uuid, Message.Command.ARROW_RESULT, result), battle);
     }
 
     /**
@@ -313,5 +345,21 @@ public class ServerTeras {
 
     public Teras getTeras() {
         return teras;
+    }
+
+    public int getCurrentShortRangeDamage() {
+        return currentShortRangeDamage;
+    }
+
+    public int getCurrentShortRangeAttackDistance() {
+        return currentShortRangeAttackDistance;
+    }
+
+    public int getCurrentMediumRangeDamage() {
+        return currentMediumRangeDamage;
+    }
+
+    public int getCurrentPowerShotDamage() {
+        return currentPowerShotDamage;
     }
 }

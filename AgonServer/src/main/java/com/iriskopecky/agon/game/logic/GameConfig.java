@@ -27,5 +27,12 @@ public record GameConfig(
         int startingPortents,
         int gameMaxDuration,
         int portentsToReproduce,
-        int reproductionRecoveryTime
+        int reproductionRecoveryTime,
+        int shortRangedAttackRange,
+        int shortRangedAttackDefaultDamage,
+        int shortRangedAttackArrivalTime,
+        int mediumRangedAttackDefaultDamage,
+        int mediumRangedAttackArrivalTime,
+        int powerShotAttackDefaultDamage,
+        int powerShotAttackArrivalTime
 ) {}

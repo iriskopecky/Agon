@@ -82,12 +82,12 @@ public class RunnerMain {
                     }
                     break;
                 }
-                case ATTACK: {
+                case MELEE_ATTACK: {
                     TerasView defender = mapper.convertValue(message.data(), TerasView.class);
                     if (terasInstances.containsKey(message.target())) {
                         PlayerTeras teras = terasInstances.get(message.target());
-                        Attack attack = teras.attack(defender);
-                        response = new Response(message.target(), Response.ResponseType.ATTACK, attack);
+                        Attack attack = teras.meleeAttack(defender);
+                        response = new Response(message.target(), Response.ResponseType.MELEE_ATTACK, attack);
                     }
                     break;
                 }
@@ -95,7 +95,7 @@ public class RunnerMain {
                     TerasView attacker = mapper.convertValue(message.data(), TerasView.class);
                     if (terasInstances.containsKey(message.target())) {
                         PlayerTeras teras = terasInstances.get(message.target());
-                        Defense defense = teras.defend(attacker);
+                        Defense defense = teras.meleeDefense(attacker);
                         response = new Response(message.target(), Response.ResponseType.DEFENSE, defense);
                     }
                     break;
@@ -104,7 +104,23 @@ public class RunnerMain {
                     FightResult result = mapper.convertValue(message.data(), FightResult.class);
                     if (terasInstances.containsKey(message.target())) {
                         PlayerTeras teras = terasInstances.get(message.target());
-                        teras.fightResult(result);
+                        teras.meleeFightResult(result);
+                    }
+                    break;
+                }
+                case RANGED_ATTACK: {
+                    if (terasInstances.containsKey(message.target())) {
+                        PlayerTeras teras = terasInstances.get(message.target());
+                        RangedAttack attack = teras.makeRangedAttack();
+                        response = new Response(message.target(), Response.ResponseType.RANGED_ATTACK, attack);
+                    }
+                    break;
+                }
+                case ARROW_RESULT: {
+                    ProjectileResult result = mapper.convertValue(message.data(), ProjectileResult.class);
+                    if (terasInstances.containsKey(message.target())) {
+                        PlayerTeras teras = terasInstances.get(message.target());
+                        teras.rangedAttackResult(result);
                     }
                     break;
                 }
@@ -146,7 +162,7 @@ public class RunnerMain {
                     if (terasInstances.containsKey(message.target())) {
                         PlayerTeras teras = terasInstances.get(message.target());
                         String label = teras.getTerasIdentifier();
-                        if (label.length() < 40) {
+                        if (label.length() > 40) {
                             response = new Response(message.target(), Response.ResponseType.ERROR, "Label was too long.");
                         } else {
                             response = new Response(message.target(), Response.ResponseType.LABEL, label);

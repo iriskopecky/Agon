@@ -32,6 +32,10 @@ let deflectIcon;
 let pierceIcon;
 let slashIcon;
 let bludgeonIcon;
+let projectileIcon;
+let projectileTargetIcon1;
+let projectileTargetIcon2;
+let projectileTargetIcon3;
 
 start();
 async function start() {
@@ -328,6 +332,12 @@ function applyTickChange(forward, change) {
 
     //handle melee events
     currentFrame.meleeEvents = change.meleeEvents;
+
+    //handle pending projectiles
+    currentFrame.pendingProjectiles = change.pendingProjectiles;
+
+    //handle projectile hit events
+    currentFrame.projectileHitEvents = change.projectileImpactEvent;
 }
 
 
@@ -374,6 +384,20 @@ async function buildIcons() {
     await pierceIcon.decode();
     await slashIcon.decode();
     await bludgeonIcon.decode();
+
+    //get the projectile icons
+    projectileIcon = new Image();
+    projectileIcon.src = "/combaticons/rangedattack.svg";
+    await projectileIcon.decode();
+    projectileTargetIcon1 = new Image();
+    projectileTargetIcon2 = new Image();
+    projectileTargetIcon3 = new Image();
+    projectileTargetIcon1.src = "/combaticons/closerangeattackindicator.svg";
+    projectileTargetIcon2.src = "/combaticons/longrangeattackindicator.svg";
+    projectileTargetIcon3.src = "/combaticons/powershotattackindicator.svg";
+    await projectileTargetIcon3.decode();
+    await projectileTargetIcon1.decode();
+    await projectileTargetIcon2.decode();
 }
 
 /**
@@ -385,7 +409,9 @@ function buildFirstFrame() {
         generators: battleData.initial.generators,
         teamMap: battleData.teams,
         terata: battleData.initial.initialTerata,
-        meleeEvents: []
+        meleeEvents: [],
+        pendingProjectiles: [],
+        projectileHitEvents: []
     }
     numTicks = battleData.numTicks;
     tickChanges = battleData.changes;
@@ -490,6 +516,7 @@ function render(progress) {
     drawPortents(progress);
     drawTerata(progress);
     drawMeleeEvents(progress);
+    drawProjectiles(progress);
 
     context.restore();
 }
@@ -763,7 +790,7 @@ function drawMeleeEvents(progress) {
             //render deflect
             if (defense === 0) {
                 //build the deflect image
-                let icon = buildIcon(deflectIcon, defenderColor);
+                let icon = buildCombatIcon(deflectIcon, defenderColor);
                 //calculate size and render location
                 const defaultSize = tileSide - 4;
                 let size = defaultSize;
@@ -816,7 +843,7 @@ function drawMeleeEvents(progress) {
             //render shield
             if (defense === 1) {
                 //build the shield image
-                let icon = buildIcon(shieldIcon, defenderColor);
+                let icon = buildCombatIcon(shieldIcon, defenderColor);
                 //calculate size and render location
                 const defaultSize = tileSide + 4;
                 let size = defaultSize;
@@ -919,7 +946,7 @@ function drawMeleeEvents(progress) {
             //render pierce
             if (attack === 0) {
                 //build the spear image
-                let icon = buildIcon(pierceIcon, attackerColor);
+                let icon = buildCombatIcon(pierceIcon, attackerColor);
                 //calculate size and render location
                 const defaultSize = tileSide + 4;
                 let size = defaultSize;
@@ -966,7 +993,7 @@ function drawMeleeEvents(progress) {
             //render slash
             if (attack === 1) {
                 //build the spear image
-                let icon = buildIcon(slashIcon, attackerColor);
+                let icon = buildCombatIcon(slashIcon, attackerColor);
                 //calculate size and render location
                 const defaultSize = tileSide - 2;
                 let size = defaultSize;
@@ -1013,7 +1040,7 @@ function drawMeleeEvents(progress) {
             //render bludgeon
             if (attack === 2) {
                 //build the shield image
-                let icon = buildIcon(bludgeonIcon, attackerColor);
+                let icon = buildCombatIcon(bludgeonIcon, attackerColor);
                 //calculate size and render location
                 const startingSize = tileSide - 4;
                 const baseEndSize = tileSide + 4;
@@ -1041,6 +1068,134 @@ function drawMeleeEvents(progress) {
         }
     }
 }
+let projectileIconMap = null;
+let projectileCanvas = document.createElement("canvas");
+let projectileContext = projectileCanvas.getContext("2d");
+/**
+ * Draw all projectiles currently on the board.
+ */
+function drawProjectiles(progress) {
+    //draw the targeting reticle and the projectile on its path
+    for (const projectile of currentFrame.pendingProjectiles) {
+        let ownerId = projectile.ownerId;
+        let targetX = projectile.x;
+        let targetY = projectile.y;
+        let originX = projectile.originX;
+        let originY = projectile.originY;
+        let maxTicks = projectile.maxTicks;
+        let ticks = projectile.ticks;
+        let type = projectile.type;
+        let color = mixColors(currentFrame.teamMap[ownerId].teamColor, "#FFFFFF", 0.1);
+
+        //render the reticle
+        if (type === "CLOSE_RANGE" || type === "FULL_RANGE" || type === "POWER_SHOT") { //for all three valid projectile types
+            let icon = buildProjectileIcon(projectileTargetIcon1, color);
+            const baseSize = tileSide + 6;
+            const endSize = tileSide - 4;
+            let remaining = ticks + 1 - progress;
+            let size = lerp(endSize, baseSize, remaining / maxTicks);
+            let elapsed = maxTicks - remaining;
+            const fadeDuration = 0.2;
+            const maxOpacity = 0.9;
+            let fadeIn = clamp(elapsed / fadeDuration, 1);
+            let fadeOut = clamp(remaining / fadeDuration, 1);
+            let opacity = maxOpacity * Math.min(fadeIn, fadeOut);
+            let padding = (tileSide - size) / 2;
+            let screenX = targetX * tileSide + padding;
+            let screenY = targetY * tileSide + padding;
+            let angle = lerp(0, 2 * Math.PI, progress);
+            context.save();
+
+            context.translate(screenX + size / 2, screenY + size / 2);
+            context.rotate(angle);
+            context.globalAlpha = opacity;
+
+            context.drawImage(icon, -size / 2, -size / 2, size, size);
+
+            context.restore();
+        }
+        if (type === "FULL_RANGE" || type === "POWER_SHOT") { //for long range and power shot
+            let icon = buildProjectileIcon(projectileTargetIcon2, color);
+            const baseSize = tileSide + 4;
+            const endSize = tileSide - 6;
+            let remaining = ticks + 1 - progress;
+            let size = lerp(endSize, baseSize, remaining / maxTicks);
+            let elapsed = maxTicks - remaining;
+            const fadeDuration = 0.2;
+            const maxOpacity = 0.9;
+            let fadeIn = clamp(elapsed / fadeDuration, 1);
+            let fadeOut = clamp(remaining / fadeDuration, 1);
+            let opacity = maxOpacity * Math.min(fadeIn, fadeOut);
+            let padding = (tileSide - size) / 2;
+            let screenX = targetX * tileSide + padding;
+            let screenY = targetY * tileSide + padding;
+            let angle = lerp(2 * Math.PI, 0, progress);
+            context.save();
+
+            context.translate(screenX + size / 2, screenY + size / 2);
+            context.rotate(angle);
+            context.globalAlpha = opacity;
+
+            context.drawImage(icon, -size / 2, -size / 2, size, size);
+
+            context.restore();
+        }
+        if (type === "POWER_SHOT") { //for power shot only
+            let icon = buildProjectileIcon(projectileTargetIcon3, color);
+            const baseSize = tileSide + 6;
+            const endSize = tileSide - 4;
+            let remaining = ticks + 1 - progress;
+            let size = lerp(endSize, baseSize, remaining / maxTicks);
+            let elapsed = maxTicks - remaining;
+            const fadeDuration = 0.2;
+            const maxOpacity = 0.9;
+            let fadeIn = clamp(elapsed / fadeDuration, 1);
+            let fadeOut = clamp(remaining / fadeDuration, 1);
+            let opacity = maxOpacity * Math.min(fadeIn, fadeOut);
+            let padding = (tileSide - size) / 2;
+            let screenX = targetX * tileSide + padding;
+            let screenY = targetY * tileSide + padding;
+            let angle = lerp(0, 4 * Math.PI, progress);
+            context.save();
+
+            context.translate(screenX + size / 2, screenY + size / 2);
+            context.rotate(angle);
+            context.globalAlpha = opacity;
+
+            context.drawImage(icon, -size / 2, -size / 2, size, size);
+
+            context.restore();
+        }
+
+        //render the projectile
+        let icon = buildProjectileIcon(projectileIcon, color);
+        const iconSize = tileSide / 3;
+        let remaining = ticks + 1 - progress;
+        let elapsed = maxTicks - remaining;
+        const fadeDuration = 0.1;
+        const maxOpacity = 0.6;
+        let fadeIn = clamp(elapsed / fadeDuration, 1);
+        let fadeOut = clamp(remaining / fadeDuration, 1);
+        let opacity = maxOpacity * Math.min(fadeIn, fadeOut);
+        //get the positions we are animating between
+        let startX = (originX + 0.5) * tileSide;
+        let startY = (originY + 0.5) * tileSide;
+        let destX = (targetX + 0.5) * tileSide;
+        let destY = (targetY + 0.5) * tileSide;
+        //get distance traveled
+        let travelProgress = elapsed / maxTicks;
+        let currX = lerp(startX, destX, travelProgress);
+        let currY = lerp(startY, destY, travelProgress);
+        context.save()
+
+        context.globalAlpha = opacity;
+        context.drawImage(icon, currX - iconSize / 2, currY - iconSize / 2, iconSize, iconSize);
+
+        context.restore();
+    }
+
+    //this is where we could draw hit events if we wanted to.
+}
 
 /**
  * Helper to clamp between max and 0
@@ -1052,7 +1207,7 @@ function clamp(val, max) {
 /**
  * Get a colored version of the icon we need
  */
-function buildIcon(image, color) {
+function buildCombatIcon(image, color) {
     //init the map if necessary
     if (meleeIconMap === null) {
         meleeIconMap = new Map();
@@ -1074,6 +1229,34 @@ function buildIcon(image, color) {
 
     //add to cache
     meleeIconMap.set(key, tempCanvas);
+    return tempCanvas;
+}
+
+/**
+ * Get a colored version of the icon we need
+ */
+function buildProjectileIcon(image, color) {
+    //init the map if necessary
+    if (projectileIconMap === null) {
+        projectileIconMap = new Map();
+    }
+
+    const key = `${image.src}-${color}`;
+    if (projectileIconMap.has(key)) { //if we already have something for this
+        return projectileIconMap.get(key);
+    }
+
+    const tempCanvas = document.createElement("canvas");
+    tempCanvas.width = image.naturalWidth;
+    tempCanvas.height = image.naturalHeight;
+    let tempContext = tempCanvas.getContext('2d');
+    tempContext.drawImage(image, 0, 0);
+    tempContext.globalCompositeOperation = "source-in"; //ensure we only recolor pixels that already are there.
+    tempContext.fillStyle = color;
+    tempContext.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+    //add to cache
+    projectileIconMap.set(key, tempCanvas);
     return tempCanvas;
 }
 

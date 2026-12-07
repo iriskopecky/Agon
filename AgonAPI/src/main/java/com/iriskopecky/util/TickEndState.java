@@ -7,6 +7,10 @@ public record TickEndState(
         int viewDist,
         int meleeDamage,
         int meleeRange,
+        int shortRangedAttackRange,
+        int shortRangedAttackDamage,
+        int longRangedAttackDamage,
+        int powerShotAttackDamage,
         int regenAmount,
         int posX,
         int posY

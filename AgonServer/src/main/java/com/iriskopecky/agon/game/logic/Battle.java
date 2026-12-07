@@ -35,6 +35,7 @@ public class Battle {
     private ArrayList<String> killedThisTick = null;
     private ArrayList<BattleReplay.FreshTeras> spawned;
     private ArrayList<MeleeEvent> meleeEvents;
+    private ArrayList<ProjectileImpactEvent> projectileImpactEvents;
     //keep track of win conditions
     private ArrayList<Map.Entry<Long, TerasGlobalData>> winningTeams;
     private int tick;
@@ -42,6 +43,8 @@ public class Battle {
     private Error error; //null if no error has been encountered yet
     //keep track of the teras pending mate
     private final ArrayList<MatePair> pairsPendingReproduction;
+    //keep track of projectiles pending fall
+    private final ArrayList<Projectile> pendingProjectiles;
 
     /**
      * Initialize the board to be ready for a fight.
@@ -67,6 +70,9 @@ public class Battle {
 
         //init errorMessage to the no-error state
         error = null;
+
+        //handle projectiles
+        pendingProjectiles = new ArrayList<>();
     }
 
     /**
@@ -128,6 +134,7 @@ public class Battle {
         portentsChanged = new ArrayList<>();
         spawned = new ArrayList<>();
         meleeEvents = new ArrayList<>();
+        projectileImpactEvents = new ArrayList<>();
 
         //move the generator if necessary
         if (ticksTillGeneratorChange <= 0) {
@@ -141,27 +148,11 @@ public class Battle {
         //action stage
         ActionWrapper parsedActions = determineActions();
 
-        //attack stage
-        MeleeAttackReturn result = processMeleeAttacks(parsedActions);
-        //notify teras of the results
-        result.results.forEach((pending) -> {
-            pending.teras.fightResult(pending.result);
-        });
-        //clear the killed
-        players.removeAll(result.killed);
-        parsedActions.terasPendingMove().removeAll(result.killed);
-        parsedActions.terasPendingResourceCollection().removeAll(result.killed);
-        parsedActions.terasPendingRegen().removeAll(result.killed);
-        parsedActions.terasPendingScanRangeBoost().removeAll(result.killed);
-        result.killed.forEach((killed) -> {
-            board.getGamePos(killed.getX(), killed.getY()).removeOccupyingTeras(killed);
-            killedThisTick.add(killed.getUUID());
-            //tally the death in the scoreboard
-            TerasGlobalData data = globalData.get(killed.getTemplateId());
-            int prevAlive = data.surviving;
-            data.surviving = Math.max(data.surviving - 1, 0);
-            GlobalDataChange.updateGlobalChange(teamChanges, data.portents, data.portents, prevAlive, data.surviving, killed.getTemplateId());
-        });
+        //ranged attack spawn projectiles
+        spawnProjectiles(parsedActions);
+
+        //process all attacks
+        handleAttacks(parsedActions);
 
         //process regens
         processRegens(parsedActions);
@@ -232,6 +223,7 @@ public class Battle {
         ArrayList<ServerTeras> terasPendingMove = new ArrayList<>();
         ArrayList<ServerTeras> terasPendingRegen = new ArrayList<>();
         ArrayList<ServerTeras> terasPendingScanRangeBoost = new ArrayList<>();
+        ArrayList<ServerTeras> terasPendingRangedAttack = new ArrayList<>();
 
         //for every teras, ask what action they wish to perform and store it for execution
         for (ServerTeras teras : players) {
@@ -244,8 +236,12 @@ public class Battle {
                 ActionPair.SecondaryAction secondary = requestedActions.secondary();
                 ActionPair.SecondaryAction primarySubstitute = requestedActions.primarySubstitute();
                 //mark melee actions for handling
-                if (primary == MELEE) {
+                if (primary == MELEE_ATTACK) {
                     meleeActionPairs.add(new Pair<>(teras, requestedActions));
+                }
+                //mark ranged actions for handling
+                if (primary == RANGED_ATTACK) {
+                    terasPendingRangedAttack.add(teras);
                 }
                 //mark resource collection for handling
                 if (primary == GATHER_PORTENT) {
@@ -276,8 +272,8 @@ public class Battle {
         }
 
         //build the wrapper and return
-        return new ActionWrapper(validatedResult, meleeActionPairs,
-                terasPendingResourceCollection, terasPendingMove, terasPendingRegen, terasPendingScanRangeBoost);
+        return new ActionWrapper(validatedResult, meleeActionPairs, terasPendingResourceCollection,
+                terasPendingMove, terasPendingRegen, terasPendingScanRangeBoost, terasPendingRangedAttack);
     }
 
     /**
@@ -438,6 +434,82 @@ public class Battle {
     }
 
     /**
+     * Spawn all projectiles  for teras who chose to fire this tick.
+     */
+    private void spawnProjectiles(ActionWrapper wrapper) {
+        //for each teras wanting to make a ranged attack
+        for (ServerTeras terasPendingRangedAttack : wrapper.terasPendingRangedAttack) {
+            RangedAttack attack = terasPendingRangedAttack.makeRangedAttack();
+            if (attack == null || attack.type() == null) continue; //if communication failed don't run the attack.
+            int targetX = attack.x();
+            int targetY = attack.y();
+            Position target = board.getGamePos(targetX, targetY);
+            //if the attack is a short range attack
+            if (attack.type() == RangedAttack.RangedAttackType.CLOSE_RANGE) {
+                //validate attack is within range
+                Position terasPos = board.getGamePos(terasPendingRangedAttack.getX(), terasPendingRangedAttack.getY());
+                int distance = terasPos.getComponentDistance(target, board.getWidth(), board.getHeight());
+                if (distance > terasPendingRangedAttack.getCurrentShortRangeAttackDistance()) {
+                    continue; //out of range, don't do the attack
+                }
+                //spawn the projectile
+                pendingProjectiles.add(new Projectile(target, config.shortRangedAttackArrivalTime(),
+                        terasPendingRangedAttack.getCurrentShortRangeDamage(), terasPendingRangedAttack, attack.type(), board));
+            //else if attack is standard attack
+            } else if (attack.type() == RangedAttack.RangedAttackType.FULL_RANGE) {
+                pendingProjectiles.add(new Projectile(target, config.mediumRangedAttackArrivalTime(),
+                        terasPendingRangedAttack.getCurrentMediumRangeDamage(), terasPendingRangedAttack, attack.type(), board));
+            //else if the attack is the good ol power shot
+            } else if (attack.type() == RangedAttack.RangedAttackType.POWER_SHOT) {
+                pendingProjectiles.add(new Projectile(target, config.powerShotAttackArrivalTime(),
+                        terasPendingRangedAttack.getCurrentPowerShotDamage(), terasPendingRangedAttack, attack.type(), board));
+            }
+        }
+    }
+
+    /**
+     * Handle all projectiles currently pending arrival.
+     * @return The new up-to-date set of teras who have been killed this tick.
+     */
+    private Set<ServerTeras> handlePendingProjectiles(Set<ServerTeras> alreadyKilled) {
+        Set<Projectile> markedForDeletion = new HashSet<>();
+
+        //for every projectile that needs handling
+        for (Projectile projectile : pendingProjectiles) {
+            //if the projectile has landed
+            if (projectile.ticks <= 0) {
+                markedForDeletion.add(projectile);
+                ServerTeras hit = projectile.pos.getOccupant();
+                boolean didHit = false;
+                //if we hit something
+                if (hit != null) {
+                    didHit = true;
+                    int prevHealth = hit.getCurrentHealth();
+                    boolean killed = hit.applyDamage(projectile.damage);
+                    if (killed) {
+                        alreadyKilled.add(hit);
+                    } else { //note down the damage dealt
+                        TerasChange.updateTerasChange(terasChanges, hit.getX(), hit.getY(), hit.getX(), hit.getY(),
+                                prevHealth, hit.getCurrentHealth(), hit.isVisualRangeBoosted(), hit.isVisualRangeBoosted(),
+                                hit.getSpentOnUpgrades(), hit.getSpentOnUpgrades(), hit.getUUID());
+                    }
+                }
+                //notify the teras of the hit or lack thereof if they're bad at aiming
+                ProjectileResult result = new ProjectileResult(projectile.pos.getX(), projectile.pos.getY(), didHit);
+                projectile.owner.projectileResult(result);
+                //make the renderer view of the projectile impact
+                projectileImpactEvents.add(new ProjectileImpactEvent(projectile.pos.getX(), projectile.pos.getY(), projectile.type, projectile.owner.getUUID()));
+            } else { //let the projectile fall for a while longer.
+                projectile.ticks--;
+            }
+        }
+
+        pendingProjectiles.removeAll(markedForDeletion);
+
+        return alreadyKilled;
+    }
+
+    /**
      * Process all moves queued.
      * @param wrapper The action wrapper for this tick.
      */
@@ -565,6 +637,12 @@ public class Battle {
                 ServerTeras offspring = new ServerTeras(config, first.getTeras(), spawnPos.getCoords(), first.getBridge(), this);
                 spawnPos.addOccupyingTeras(offspring);
                 players.add(offspring);
+                //inform it of its initial state intel
+                offspring.initialize(new InitialState(config.startingHealth(), config.baseMeleeDamage(),
+                        config.defaultMeleeRange(), config.shortRangedAttackDefaultDamage(), config.shortRangedAttackRange(), config.shortRangedAttackArrivalTime(), config.mediumRangedAttackDefaultDamage(), config.mediumRangedAttackArrivalTime(), config.powerShotAttackDefaultDamage(), config.powerShotAttackArrivalTime(), config.defaultViewDist(), config.startingPortents(),
+                        config.width(), config.height(), config.competitors().size() - 1,
+                        config.baseRegen(), config.attackCritMult(), config.defenseCritMult(),
+                        offspring.getX(), offspring.getY(), seededRandom));
                 spawned.add(new BattleReplay.FreshTeras(offspring.getTemplateId(), offspring.getMaxHealth(), offspring.getCurrentHealth(),
                         spawnPos.getX(), spawnPos.getY(), offspring.getUUID(), true, 0, offspring.isVisualRangeBoosted()));
 
@@ -588,6 +666,38 @@ public class Battle {
         }
 
         return null;
+    }
+
+    /**
+     * Handle all attacks that will happen this tick.
+     */
+    private void handleAttacks(ActionWrapper parsedActions) {
+        //handle melee attacks
+        MeleeAttackReturn result = processMeleeAttacks(parsedActions);
+        // notify teras of the results
+        result.results.forEach((pending) -> {
+            pending.teras.fightResult(pending.result);
+        });
+
+        //handle ranged projectiles falling
+        Set<ServerTeras> killed = handlePendingProjectiles(result.killed);
+
+
+        //clear the killed
+        players.removeAll(killed);
+        parsedActions.terasPendingMove().removeAll(killed);
+        parsedActions.terasPendingResourceCollection().removeAll(killed);
+        parsedActions.terasPendingRegen().removeAll(killed);
+        parsedActions.terasPendingScanRangeBoost().removeAll(killed);
+        killed.forEach((dead) -> {
+            board.getGamePos(dead.getX(), dead.getY()).removeOccupyingTeras(dead);
+            killedThisTick.add(dead.getUUID());
+            //tally the death in the scoreboard
+            TerasGlobalData data = globalData.get(dead.getTemplateId());
+            int prevAlive = data.surviving;
+            data.surviving = Math.max(data.surviving - 1, 0);
+            GlobalDataChange.updateGlobalChange(teamChanges, data.portents, data.portents, prevAlive, data.surviving, dead.getTemplateId());
+        });
     }
 
     /**
@@ -619,9 +729,13 @@ public class Battle {
             int maxHealth = teras.getMaxHealth();
             int viewDist = teras.getCurrentViewDist();
             int meleeDamage = teras.getCurrentMeleeDamage();
+            int shortRange = teras.getCurrentShortRangeAttackDistance();
+            int shortRangeDamage = teras.getCurrentShortRangeDamage();
+            int longRangeDamage = teras.getCurrentMediumRangeDamage();
+            int powerShotDamage = teras.getCurrentPowerShotDamage();
             int meleeRange = teras.getCurrentMeleeRange();
             int regenAmount = teras.getCurrentRegen();
-            TickEndState state = new TickEndState(portents, health, maxHealth, viewDist, meleeDamage, meleeRange, regenAmount, teras.getX(), teras.getY());
+            TickEndState state = new TickEndState(portents, health, maxHealth, viewDist, meleeDamage, meleeRange, shortRange, shortRangeDamage, longRangeDamage, powerShotDamage, regenAmount, teras.getX(), teras.getY());
             //send the package to the teras
             teras.tickEndState(state);
         }
@@ -653,7 +767,7 @@ public class Battle {
                     pos.addOccupyingTeras(teras);
                     //inform it of its initial state intel
                     teras.initialize(new InitialState(config.startingHealth(), config.baseMeleeDamage(),
-                            config.defaultMeleeRange(), config.defaultViewDist(), config.startingPortents(),
+                            config.defaultMeleeRange(), config.shortRangedAttackDefaultDamage(), config.shortRangedAttackRange(), config.shortRangedAttackArrivalTime(), config.mediumRangedAttackDefaultDamage(), config.mediumRangedAttackArrivalTime(), config.powerShotAttackDefaultDamage(), config.powerShotAttackArrivalTime(), config.defaultViewDist(), config.startingPortents(),
                             config.width(), config.height(), config.competitors().size() - 1,
                             config.baseRegen(), config.attackCritMult(), config.defenseCritMult(),
                             teras.getX(), teras.getY(), seededRandom));
@@ -768,7 +882,15 @@ public class Battle {
             terataChanged.add(new BattleReplay.TickChanges.TerasChange(change.uuid, change.afterX, change.afterY, change.prevX, change.prevY, change.prevHealth, change.afterHealth, change.prevViewBoost, change.afterViewBoost, change.prevUpgradeSpending, change.afterUpgradeSpending));
         }
 
-        return new BattleReplay.TickChanges(portentChanges, generatorChangedThisTick, newTiles, oldTiles, updatedTeams, terataChanged, killedThisTick, spawned, meleeEvents);
+        //get pending projectiles
+        ArrayList<PendingProjectileView> pendingProjectileViews = new ArrayList<>();
+        for (Projectile projectile : pendingProjectiles) {
+            pendingProjectileViews.add(new PendingProjectileView(projectile.owner.getTemplateId(), projectile.pos.getX(), projectile.pos.getY(),
+                    projectile.startingPos.getX(), projectile.startingPos.getY(), projectile.startingTicks, projectile.ticks, projectile.type));
+        }
+
+        return new BattleReplay.TickChanges(portentChanges, generatorChangedThisTick, newTiles, oldTiles, updatedTeams,
+                terataChanged, killedThisTick, spawned, meleeEvents, pendingProjectileViews, projectileImpactEvents);
     }
 
     /**
@@ -819,7 +941,8 @@ public class Battle {
             ArrayList<ServerTeras> terasPendingResourceCollection,
             ArrayList<ServerTeras> terasPendingMove,
             ArrayList<ServerTeras> terasPendingRegen,
-            ArrayList<ServerTeras> terasPendingScanRangeBoost
+            ArrayList<ServerTeras> terasPendingScanRangeBoost,
+            ArrayList<ServerTeras> terasPendingRangedAttack
     ) {}
 
     record PendingFightResult(
@@ -842,6 +965,26 @@ public class Battle {
             ServerTeras first,
             ServerTeras second
     ) {}
+
+    static class Projectile {
+        public Position pos;
+        public Position startingPos;
+        public int startingTicks;
+        public int ticks;
+        public int damage;
+        public ServerTeras owner;
+        public RangedAttack.RangedAttackType type;
+
+        public Projectile(Position pos, int timeToArrive, int damage, ServerTeras owner, RangedAttack.RangedAttackType type, GameBoard board) {
+            this.pos = pos;
+            this.startingPos = board.getGamePos(owner.getX(), owner.getY());
+            this.startingTicks = timeToArrive;
+            this.ticks = startingTicks;
+            this.damage = damage;
+            this.owner = owner;
+            this.type = type;
+        }
+    }
 
     static class PortentsChangedPosition {
         public Position pos;

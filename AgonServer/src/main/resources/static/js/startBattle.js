@@ -46,6 +46,13 @@ function startBattle() {
     let gameLifetime = document.getElementById("game-max-ticks-input").valueAsNumber;
     let reproductionPortents = document.getElementById("reproduction-cost-input").valueAsNumber;
     let reproductionRecovery = document.getElementById("reproduction-recovery-input").valueAsNumber;
+    let shortRange = document.getElementById("short-range-input").valueAsNumber;
+    let shortDamage = document.getElementById("short-damage-input").valueAsNumber;
+    let shortTime = document.getElementById("short-time-input").valueAsNumber;
+    let mediumDamage = document.getElementById("medium-damage-input").valueAsNumber;
+    let mediumTime = document.getElementById("medium-time-input").valueAsNumber;
+    let powerDamage = document.getElementById("power-damage-input").valueAsNumber;
+    let powerTime = document.getElementById("power-time-input").valueAsNumber;
     //send request
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
     const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
@@ -77,7 +84,14 @@ function startBattle() {
             generatorLifetime: generatorLifetime,
             gameMaxTicks: gameLifetime,
             portentsToReproduce: reproductionPortents,
-            reproductionRecoveryTime: reproductionRecovery
+            reproductionRecoveryTime: reproductionRecovery,
+            shortRangedAttackRange: shortRange,
+            shortRangedAttackArrivalTime: shortTime,
+            shortRangedAttackDefaultDamage: shortDamage,
+            mediumRangedAttackDefaultDamage: mediumDamage,
+            mediumRangedAttackArrivalTime: mediumTime,
+            powerShotAttackDefaultDamage: powerDamage,
+            powerShotAttackArrivalTime: powerTime
         })
     }).then(response => {
         if (response.ok) {

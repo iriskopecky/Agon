@@ -30,7 +30,7 @@ public abstract class PlayerTeras {
      * @param defender A limited view of the teras defending against this teras's attack.
      * @return What attack you want to perform.
      */
-    public abstract Attack attack(TerasView defender);
+    public abstract Attack meleeAttack(TerasView defender);
 
     /**
      * Called when this teras is defending against an attack, meant to give this teras the chance to
@@ -38,14 +38,27 @@ public abstract class PlayerTeras {
      * @param attacker A limited view of the attacking teras
      * @return What defense you wish to perform.
      */
-    public abstract Defense defend(TerasView attacker);
+    public abstract Defense meleeDefense(TerasView attacker);
+
+    /**
+     * Gives this teras the chance to choose its ranged attack if it chose to fire this tick.
+     * Note that close range attacks have limited range: positions beyond that range will not fire the attack.
+     * @return The position this teras wishes to attack, as well as the type of attack.
+     */
+    public abstract RangedAttack makeRangedAttack();
 
     /**
      * Called after a fight between this teras and another, providing information on the result of that fight.
      * There is no guarantee that this will be called only once on a tick.
      * @param result The result of the fight.
      */
-    public abstract void fightResult(FightResult result);
+    public abstract void meleeFightResult(FightResult result);
+
+    /**
+     * Called after a projectile hits its target, notifying this teras of the result.
+     * @param result Whether the arrow hit a teras or not as well as where the projectile landed.
+     */
+    public abstract void rangedAttackResult(ProjectileResult result);
 
     /**
      * Gives this teras the chance to spend its portents on upgrades for itself.

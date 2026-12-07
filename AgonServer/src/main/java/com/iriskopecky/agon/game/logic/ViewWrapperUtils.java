@@ -57,7 +57,7 @@ public class ViewWrapperUtils {
         }
 
         //ensure melee is within range.
-        if (actions.primary() == ActionPair.PrimaryAction.MELEE) {
+        if (actions.primary() == ActionPair.PrimaryAction.MELEE_ATTACK) {
             GameBoard.Position currentPos = board.getGamePos(teras.getPos().getX(), teras.getPos().getY());
             GameBoard.Position targetPos = board.getGamePos(actions.targetX(), actions.targetY());
             int range = currentPos.getComponentDistance(targetPos, board.getWidth(), board.getHeight());
