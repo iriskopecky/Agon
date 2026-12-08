@@ -39,7 +39,8 @@ public record BattleReplay(
             ArrayList<PendingProjectileView> pendingProjectiles,
             ArrayList<ProjectileImpactEvent> projectileImpactEvent,
             ArrayList<PendingHellfireTile> pendingHellfireTiles,
-            ArrayList<TrapView> traps
+            ArrayList<TrapView> traps,
+            ArrayList<DisplacementEvent> displacements
     ) {
         public record PortentChange(int before, int after, int x, int y) {};
         public record TeamChange(int prevPortents, int afterPortents, int prevAlive, int afterAlive, long teamId) {};
@@ -96,6 +97,15 @@ public record BattleReplay(
                 int ticks,
                 int maxTicks,
                 long ownerId
+        ) {}
+        public record DisplacementEvent(
+                int casterX,
+                int casterY,
+                int targetX,
+                int targetY,
+                int movedX,
+                int movedY,
+                long casterId
         ) {}
     }
 

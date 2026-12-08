@@ -37,7 +37,7 @@ public class Battle {
     private ArrayList<MeleeEvent> meleeEvents;
     private ArrayList<ProjectileImpactEvent> projectileImpactEvents;
     private ArrayList<PendingHellfire> hellfireThisTick;
-
+    private ArrayList<DisplacementEvent> displacementEvents;
     //keep track of win conditions
     private ArrayList<Map.Entry<Long, TerasGlobalData>> winningTeams;
     private int tick;
@@ -142,6 +142,7 @@ public class Battle {
         meleeEvents = new ArrayList<>();
         projectileImpactEvents = new ArrayList<>();
         hellfireThisTick = new ArrayList<>();
+        displacementEvents = new ArrayList<>();
 
         //move the generator if necessary
         if (ticksTillGeneratorChange <= 0) {
@@ -679,6 +680,7 @@ public class Battle {
                     toMove.getCurrentHealth(), toMove.getCurrentHealth(), toMove.isVisualRangeBoosted(),
                     toMove.isVisualRangeBoosted(), toMove.getSpentOnUpgrades(), toMove.getSpentOnUpgrades(), toMove.getUUID());
             teras.spendSpellCharge();
+            displacementEvents.add(new DisplacementEvent(teras.getX(), teras.getY(), from.getX(), from.getY(), to.getX(), to.getY(), teras.getTemplateId()));
         }
 
         return displaced;
@@ -1162,7 +1164,7 @@ public class Battle {
         //construct the tick change.
         return new BattleReplay.TickChanges(portentChanges, generatorChangedThisTick, newTiles, oldTiles, updatedTeams,
                 terataChanged, killedThisTick, spawned, meleeEvents, pendingProjectileViews, projectileImpactEvents,
-                hellfire, trapViews);
+                hellfire, trapViews, displacementEvents);
     }
 
     /**

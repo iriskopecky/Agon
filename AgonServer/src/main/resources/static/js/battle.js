@@ -345,6 +345,9 @@ function applyTickChange(forward, change) {
 
     //handle trap tiles
     currentFrame.trapTiles = forward ? change.traps : (currentTick === 0 ? [] : tickChanges[currentTick - 1].traps);
+
+    //handle displacement events
+    currentFrame.displacements = forward ? change.displacements : (currentTick === 0 ? [] : tickChanges[currentTick - 1].displacements);
 }
 
 
@@ -425,7 +428,8 @@ function buildFirstFrame() {
         pendingProjectiles: [],
         projectileHitEvents: [],
         hellfireTiles: [],
-        trapTiles: []
+        trapTiles: [],
+        displacements: []
     }
     numTicks = battleData.numTicks;
     tickChanges = battleData.changes;
@@ -533,6 +537,7 @@ function render(progress) {
     drawTerata(progress);
     drawMeleeEvents(progress);
     drawProjectiles(progress);
+    drawDisplacements(progress);
 
     context.restore();
 }
@@ -591,6 +596,50 @@ function drawGenerator(progress) {
 function drawPortents(progress) {
     drawInterpolatedTiles(prevFrame?.portents ?? currentFrame.portents, currentFrame.portents, progress,
         pos => Math.min(0.7, 0.13 * pos.portents), "0, 0, 150");
+}
+
+/**
+ * Draw displacements happening this tick.
+ */
+function drawDisplacements(progress) {
+    //calculate opacity
+    const maxOpacity = 0.8;
+    let opacity = maxOpacity;
+    if (progress < 0.1) {
+        opacity = lerp(0, maxOpacity, progress / 0.1);
+    } else if (progress > 0.5) {
+        opacity = lerp(maxOpacity, 0, (progress - 0.5) / 0.5);
+    }
+    //draw the displacements
+    for (const displacement of currentFrame.displacements) {
+        //get position data
+        let casterX = displacement.casterX * tileSide + tileSide / 2;
+        let casterY = displacement.casterY * tileSide + tileSide / 2;
+        let targetX = displacement.targetX * tileSide + tileSide / 2;
+        let targetY = displacement.targetY * tileSide + tileSide / 2;
+        let destX = displacement.movedX * tileSide + tileSide / 2;
+        let destY = displacement.movedY * tileSide + tileSide / 2;
+        let casterId = displacement.casterId;
+        //get color data
+        let colorFrom = mixColors(currentFrame.teamMap[casterId].teamColor, "#FFFFFF", 0.2);
+        let colorTo = mixColors(currentFrame.teamMap[casterId].teamColor, "#000000", 0.2);
+        //perform the draw
+        context.save();
+        context.globalAlpha = opacity;
+        context.lineWidth = 2;
+        context.strokeStyle = colorFrom;
+        context.lineCap = "round";
+        context.lineJoin = "round";
+        context.beginPath();
+        context.moveTo(casterX, casterY);
+        context.lineTo(targetX, targetY);
+        context.stroke();
+        context.strokeStyle = colorTo
+        context.moveTo(targetX, targetY);
+        context.lineTo(destX, destY);
+        context.stroke();
+        context.restore();
+    }
 }
 
 /**
