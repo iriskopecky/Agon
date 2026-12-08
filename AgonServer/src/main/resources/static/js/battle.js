@@ -36,6 +36,7 @@ let projectileIcon;
 let projectileTargetIcon1;
 let projectileTargetIcon2;
 let projectileTargetIcon3;
+let trapIcon;
 
 start();
 async function start() {
@@ -334,10 +335,16 @@ function applyTickChange(forward, change) {
     currentFrame.meleeEvents = change.meleeEvents;
 
     //handle pending projectiles
-    currentFrame.pendingProjectiles = change.pendingProjectiles;
+    currentFrame.pendingProjectiles = forward ? change.pendingProjectiles : (currentTick === 0 ? [] : tickChanges[currentTick - 1].pendingProjectiles);
 
     //handle projectile hit events
-    currentFrame.projectileHitEvents = change.projectileImpactEvent;
+    currentFrame.projectileHitEvents = forward ? change.projectileImpactEvent : (currentTick === 0 ? [] : tickChanges[currentTick - 1].projectileImpactEvent);
+
+    //handle hellfire tiles
+    currentFrame.hellfireTiles = forward ? change.pendingHellfireTiles : (currentTick === 0 ? [] : tickChanges[currentTick - 1].pendingHellfireTiles);
+
+    //handle trap tiles
+    currentFrame.trapTiles = forward ? change.traps : (currentTick === 0 ? [] : tickChanges[currentTick - 1].traps);
 }
 
 
@@ -398,6 +405,11 @@ async function buildIcons() {
     await projectileTargetIcon3.decode();
     await projectileTargetIcon1.decode();
     await projectileTargetIcon2.decode();
+
+    //get the trap icon
+    trapIcon = new Image();
+    trapIcon.src = "/combaticons/trapindicator.svg";
+    await trapIcon.decode();
 }
 
 /**
@@ -411,7 +423,9 @@ function buildFirstFrame() {
         terata: battleData.initial.initialTerata,
         meleeEvents: [],
         pendingProjectiles: [],
-        projectileHitEvents: []
+        projectileHitEvents: [],
+        hellfireTiles: [],
+        trapTiles: []
     }
     numTicks = battleData.numTicks;
     tickChanges = battleData.changes;
@@ -514,6 +528,8 @@ function render(progress) {
     drawGrid();
     drawGenerator(progress);
     drawPortents(progress);
+    drawHellfire(progress);
+    drawTraps(progress);
     drawTerata(progress);
     drawMeleeEvents(progress);
     drawProjectiles(progress);
@@ -575,6 +591,81 @@ function drawGenerator(progress) {
 function drawPortents(progress) {
     drawInterpolatedTiles(prevFrame?.portents ?? currentFrame.portents, currentFrame.portents, progress,
         pos => Math.min(0.7, 0.13 * pos.portents), "0, 0, 150");
+}
+
+/**
+ * Draw hellfire tiles onto the board.
+ */
+function drawHellfire(progress) {
+    for (const hellfire of currentFrame.hellfireTiles) {
+        let x = hellfire.x;
+        let y = hellfire.y;
+        let maxTicks = hellfire.maxTicks;
+        let ticks = hellfire.ticks;
+        //get fade in and out timing
+        let remaining = ticks + 1 - progress;
+        let elapsed = maxTicks - ticks + progress;
+        const fadeDuration = 0.8;
+        const maxOpacity = 0.5;
+        let fadeIn = clamp(elapsed / fadeDuration, 1);
+        let fadeOut = clamp(remaining / fadeDuration, 1);
+        let opacity = maxOpacity * Math.min(fadeIn, fadeOut);
+        //get color
+        let startColor = "#BB9900";
+        let endColor = "#FF4400";
+        let betweenColors = remaining / maxTicks;
+        let color = mixColors(endColor, startColor, betweenColors);
+        //draw the hellfire
+        context.save();
+        context.fillStyle = color;
+        context.globalAlpha = opacity;
+        context.fillRect(
+            x * tileSide,
+            y * tileSide,
+            tileSide,
+            tileSide
+        );
+        context.restore();
+    }
+}
+
+/**
+ * Draw traps onto the board.
+ */
+function drawTraps(progress) {
+    for (const trap of currentFrame.trapTiles) {
+        //get the trap data
+        let ownerId = trap.ownerId;
+        let x = trap.x;
+        let y = trap.y;
+        let maxTicks = trap.maxTicks;
+        let ticks = trap.ticks;
+        let color = mixColors(currentFrame.teamMap[ownerId].teamColor, "#000000", 0.2);
+        //get the icon
+        let icon = buildTrapIcon(trapIcon, color);
+        const size = tileSide - 2;
+        //get fade in and out timing
+        let remaining = ticks + 1 - progress;
+        let elapsed = maxTicks - ticks + progress;
+        const fadeDuration = 0.3;
+        const maxOpacity = 0.9;
+        let fadeIn = clamp(elapsed / fadeDuration, 1);
+        let fadeOut = clamp(remaining / fadeDuration, 1);
+        let opacity = maxOpacity * Math.min(fadeIn, fadeOut);
+        let padding = (tileSide - size) / 2;
+        let screenX = x * tileSide + padding;
+        let screenY = y * tileSide + padding;
+        let angle = (performance.now() / 10000) * Math.PI;
+        context.save();
+
+        context.translate(screenX + size / 2, screenY + size / 2);
+        context.rotate(angle);
+        context.globalAlpha = opacity;
+
+        context.drawImage(icon, -size / 2, -size / 2, size, size);
+
+        context.restore();
+    }
 }
 
 /**
@@ -1257,6 +1348,37 @@ function buildProjectileIcon(image, color) {
 
     //add to cache
     projectileIconMap.set(key, tempCanvas);
+    return tempCanvas;
+}
+
+let trapIconMap = null;
+let trapCanvas = document.createElement("canvas");
+let trapContext = trapCanvas.getContext("2d");
+/**
+ * Get a colored version of the icon we need
+ */
+function buildTrapIcon(image, color) {
+    //init the map if necessary
+    if (trapIconMap === null) {
+        trapIconMap = new Map();
+    }
+
+    const key = `${image.src}-${color}`;
+    if (trapIconMap.has(key)) { //if we already have something for this
+        return trapIconMap.get(key);
+    }
+
+    const tempCanvas = document.createElement("canvas");
+    tempCanvas.width = image.naturalWidth;
+    tempCanvas.height = image.naturalHeight;
+    let tempContext = tempCanvas.getContext('2d');
+    tempContext.drawImage(image, 0, 0);
+    tempContext.globalCompositeOperation = "source-in"; //ensure we only recolor pixels that already are there.
+    tempContext.fillStyle = color;
+    tempContext.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+    //add to cache
+    trapIconMap.set(key, tempCanvas);
     return tempCanvas;
 }
 

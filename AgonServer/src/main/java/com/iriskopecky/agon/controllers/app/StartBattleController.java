@@ -83,9 +83,10 @@ public class StartBattleController {
                 requestBody.mediumRangedAttackDefaultDamage, requestBody.mediumRangedAttackArrivalTime,
                 requestBody.powerShotAttackDefaultDamage, requestBody.powerShotAttackArrivalTime, requestBody.maxPortentsGatheredPerTick,
                 requestBody.hellfireArrivalTime, requestBody.hellfireDefaultDamage, requestBody.hellfireDefaultRadius,
-                requestBody.hellfireDefaultDamageFalloff, requestBody.trapDefaultCount, requestBody.trapDefaultImmobilizeTime,
+                requestBody.hellfireDefaultDamageFalloff, requestBody.hellfireRange, requestBody.trapDefaultCount, requestBody.trapDefaultImmobilizeTime,
                 requestBody.trapDefaultLifetime, requestBody.trapDefaultPlaceRange, requestBody.displacementDefaultRange,
-                requestBody.displacementDefaultMoveDist, requestBody.immobilizeImmunityTime);
+                requestBody.displacementDefaultMoveDist, requestBody.immobilizeImmunityTime,
+                requestBody.startingMaxSpellCharges, requestBody.startingSpellCharges, requestBody.startingTicksPerSpellCharge);
 
         //start the battle.
         String battleId = battleService.prepBattle(config);
@@ -130,13 +131,17 @@ public class StartBattleController {
         int hellfireDefaultDamage,
         int hellfireDefaultRadius,
         int hellfireDefaultDamageFalloff,
+        int hellfireRange,
         int trapDefaultCount,
         int trapDefaultImmobilizeTime,
         int trapDefaultLifetime,
         int trapDefaultPlaceRange,
         int displacementDefaultRange,
         int displacementDefaultMoveDist,
-        int immobilizeImmunityTime
+        int immobilizeImmunityTime,
+        int startingMaxSpellCharges,
+        int startingSpellCharges,
+        int startingTicksPerSpellCharge
     ) {}
 
     public record TerasPair(

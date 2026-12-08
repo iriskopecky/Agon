@@ -37,7 +37,9 @@ public record BattleReplay(
             ArrayList<FreshTeras> spawned,
             ArrayList<MeleeEvent> meleeEvents,
             ArrayList<PendingProjectileView> pendingProjectiles,
-            ArrayList<ProjectileImpactEvent> projectileImpactEvent
+            ArrayList<ProjectileImpactEvent> projectileImpactEvent,
+            ArrayList<PendingHellfireTile> pendingHellfireTiles,
+            ArrayList<TrapView> traps
     ) {
         public record PortentChange(int before, int after, int x, int y) {};
         public record TeamChange(int prevPortents, int afterPortents, int prevAlive, int afterAlive, long teamId) {};
@@ -81,6 +83,19 @@ public record BattleReplay(
                 int y,
                 RangedAttack.RangedAttackType type,
                 String ownerId
+        ) {}
+        public record PendingHellfireTile(
+                int x,
+                int y,
+                int ticks,
+                int maxTicks
+        ) {}
+        public record TrapView(
+                int x,
+                int y,
+                int ticks,
+                int maxTicks,
+                long ownerId
         ) {}
     }
 

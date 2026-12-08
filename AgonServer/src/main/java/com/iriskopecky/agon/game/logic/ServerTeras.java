@@ -46,12 +46,20 @@ public class ServerTeras {
     private int defaultPowerShotDamage;
     private int currentPowerShotDamage;
     //spell attack logic
+    private int defaultMaxSpellCharges;
+    private int currentMaxSpellCharges;
+    private int currentSpellCharges;
+    private int defaultTicksPerSpellCharge;
+    private int currentTicksPerSpellCharge;
+    private int ticksTillNextSpellCharge;
     private int defaultHellfireDamage;
     private int currentHellfireDamage;
     private int defaultHellfireRadius;
     private int currentHellfireRadius;
     private int defaultHellfireDamageFalloff;
     private int currentHellfireDamageFalloff;
+    private int defaultHellfireRange;
+    private int currentHellfireRange;
     private int defaultTrapLifetime;
     private int currentTrapLifetime;
     private int defaultTrapImmobilizeTime;
@@ -67,6 +75,8 @@ public class ServerTeras {
     private int currentDisplacementMoveDist;
     private int maxImmobilizedTimer;
     private int currentImmobilizedTimer;
+    private int defaultImmobilizedImmunity;
+    private int currentImmobilizedImmunity;
     //reproduction
     private final int maxReproduceRecoveryTime;
     private int currentRecoveryTimer;
@@ -111,6 +121,8 @@ public class ServerTeras {
         this.currentHellfireRadius = defaultHellfireRadius;
         this.defaultHellfireDamageFalloff = config.hellfireDefaultDamageFalloff();
         this.currentHellfireDamageFalloff = defaultHellfireDamageFalloff;
+        this.defaultHellfireRange = config.hellfireRange();
+        this.currentHellfireRange = defaultHellfireRange;
         this.defaultTrapLifetime = config.trapDefaultLifetime();
         this.currentTrapLifetime = defaultTrapLifetime;
         this.defaultTrapImmobilizeTime = config.trapDefaultImmobilizeTime();
@@ -126,6 +138,14 @@ public class ServerTeras {
         this.currentDisplacementMoveDist = defaultDisplacementMoveDist;
         this.maxImmobilizedTimer = 0;
         this.currentImmobilizedTimer = 0;
+        this.defaultImmobilizedImmunity = config.immobilizeImmunityTime();
+        this.currentImmobilizedImmunity = 0;
+        this.defaultMaxSpellCharges = config.startingMaxSpellCharges();
+        this.currentMaxSpellCharges = defaultMaxSpellCharges;
+        this.currentSpellCharges = config.startingSpellCharges();
+        this.defaultTicksPerSpellCharge = config.startingTicksPerSpellCharge();
+        this.currentTicksPerSpellCharge = defaultTicksPerSpellCharge;
+        this.ticksTillNextSpellCharge = currentTicksPerSpellCharge;
     }
 
     /**
@@ -310,14 +330,42 @@ public class ServerTeras {
             this.currentImmobilizedTimer = Math.max(currentImmobilizedTimer, immobilizedTime);
             this.maxImmobilizedTimer = Math.max(maxImmobilizedTimer, immobilizedTime);
         }
-
     }
 
     /**
      * Tick down the immobilized timer.
      */
     public void tickDownImmobilized() {
+        int priorImmobilizedTimer = currentImmobilizedTimer;
         currentImmobilizedTimer = Math.max(0, currentImmobilizedTimer - 1);
+        currentImmobilizedImmunity = Math.max(0, currentImmobilizedImmunity - 1);
+        if (currentImmobilizedTimer == 0 && priorImmobilizedTimer != currentImmobilizedTimer) {
+            currentImmobilizedImmunity = defaultImmobilizedImmunity;
+        }
+    }
+
+    /**
+     * Returns whether this teras is immune to immobilization
+     */
+    public boolean isImmuneToImmobilization() {
+        return currentImmobilizedImmunity != 0;
+    }
+
+    /**
+     * Tick progression toward the next spell charge.
+     */
+    public void tickSpellCharges() {
+        if (currentSpellCharges != currentMaxSpellCharges) {
+            ticksTillNextSpellCharge--;
+            if (ticksTillNextSpellCharge <= 0) {
+                ticksTillNextSpellCharge = currentTicksPerSpellCharge;
+                currentSpellCharges = currentSpellCharges + 1;
+            }
+        }
+    }
+
+    public void spendSpellCharge() {
+        currentSpellCharges = Math.max(currentSpellCharges - 1, 0);
     }
 
     /**
@@ -484,5 +532,25 @@ public class ServerTeras {
 
     public int getCurrentTrapPlaceRange() {
         return currentTrapPlaceRange;
+    }
+
+    public int getCurrentSpellCharges() {
+        return currentSpellCharges;
+    }
+
+    public int getTicksTillSpellCharge() {
+        return ticksTillNextSpellCharge;
+    }
+
+    public int getCurrentMaxSpellCharges() {
+        return currentMaxSpellCharges;
+    }
+
+    public int getCurrentTicksPerSpellCharge() {
+        return currentTicksPerSpellCharge;
+    }
+
+    public int getCurrentHellfireRange() {
+        return currentHellfireRange;
     }
 }

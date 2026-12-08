@@ -40,11 +40,15 @@ public record GameConfig(
         int hellfireDefaultDamage,
         int hellfireDefaultRadius,
         int hellfireDefaultDamageFalloff,
+        int hellfireRange,
         int trapDefaultCount,
         int trapDefaultImmobilizeTime,
         int trapDefaultLifetime,
         int trapDefaultPlaceRange,
         int displacementDefaultRange,
         int displacementDefaultMoveDist,
-        int immobilizeImmunityTime
+        int immobilizeImmunityTime,
+        int startingMaxSpellCharges,
+        int startingSpellCharges,
+        int startingTicksPerSpellCharge
 ) {}

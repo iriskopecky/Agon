@@ -58,6 +58,7 @@ function startBattle() {
     let hellfireDamage = document.getElementById("hellfire-damage-input").valueAsNumber;
     let hellfireRadius = document.getElementById("hellfire-radius-input").valueAsNumber;
     let hellfireFalloff = document.getElementById("hellfire-damage-falloff-input").valueAsNumber;
+    let hellfireRange = document.getElementById("hellfire-range-input").valueAsNumber;
     let trapCount = document.getElementById("trap-count-input").valueAsNumber;
     let trapImmobilizeTime = document.getElementById("trap-immobilize-time-input").valueAsNumber;
     let trapLifetime = document.getElementById("trap-lifetime-input").valueAsNumber;
@@ -65,6 +66,9 @@ function startBattle() {
     let displacementRange = document.getElementById("displacement-range-input").valueAsNumber;
     let displacementDist = document.getElementById("displacement-dist-input").valueAsNumber;
     let immobilizeImmunity = document.getElementById("immobilize-immunity-input").valueAsNumber;
+    let maxSpellCharges = document.getElementById("max-spell-charges-input").valueAsNumber;
+    let startingSpellCharges = document.getElementById("starting-spell-charges-input").valueAsNumber;
+    let ticksPerSpellCharge = document.getElementById("ticks-per-spell-charge-input").valueAsNumber;
     //send request
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
     const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
@@ -106,16 +110,20 @@ function startBattle() {
             powerShotAttackArrivalTime: powerTime,
             maxPortentsGatheredPerTick: portentsPerTick,
             hellfireArrivalTime: hellfireArrival,
-            hellfireDamageTime: hellfireDamage,
+            hellfireDefaultDamage: hellfireDamage,
             hellfireDefaultRadius: hellfireRadius,
             hellfireDefaultDamageFalloff: hellfireFalloff,
+            hellfireRange: hellfireRange,
             trapDefaultCount: trapCount,
             trapDefaultImmobilizeTime: trapImmobilizeTime,
             trapDefaultLifetime: trapLifetime,
             trapDefaultPlaceRange: trapPlaceRange,
             displacementDefaultRange: displacementRange,
             displacementDefaultMoveDist: displacementDist,
-            immobilizeImmunityTime: immobilizeImmunity
+            immobilizeImmunityTime: immobilizeImmunity,
+            startingMaxSpellCharges: maxSpellCharges,
+            startingSpellCharges: startingSpellCharges,
+            startingTicksPerSpellCharge: ticksPerSpellCharge
         })
     }).then(response => {
         if (response.ok) {

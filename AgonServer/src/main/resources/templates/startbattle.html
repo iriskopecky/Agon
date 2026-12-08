@@ -40,7 +40,7 @@
     </div>
     <div id="battle-config-menu">
         <div id="board-config" class="config-section">
-            <h6>Board Config</h6>
+            <h5>Board Config</h5>
             <div class="board-config-label-pair label-pair">
                 <label for="board-width-input">Width</label>
                 <input type="number" placeholder="#" id="board-width-input" value="50" required>
@@ -51,7 +51,7 @@
             </div>
         </div>
         <div id="random-config" class="config-section">
-            <h6>Game Config</h6>
+            <h5>Game Config</h5>
             <div class="random-config-label-pair label-pair">
                 <label for="random-seed-input">Randomizer Seed</label>
                 <input type="number" placeholder="#" id="random-seed-input" value="50" required>
@@ -62,7 +62,7 @@
             </div>
         </div>
         <div id="combat-config" class="config-section">
-            <h6>Combat Config</h6>
+            <h5>Combat Config</h5>
             <div class="combat-config-label-pair label-pair">
                 <label for="base-regen-input">Base Regen</label>
                 <input type="number" placeholder="#" id="base-regen-input" value="1" required>
@@ -71,7 +71,7 @@
                 <label for="starting-health-input">Starting Health</label>
                 <input type="number" placeholder="#" id="starting-health-input" value="10" required>
             </div>
-            <
+            <h6>Melee Combat Config</h6>
             <div class="combat-config-label-pair label-pair">
                 <label for="attack-crit-input">Critical Hit Damage Multiplier</label>
                 <input type="number" step="0.01" placeholder="#" id="attack-crit-input" value="1.5" required>
@@ -88,6 +88,7 @@
                 <label for="base-range-input">Base Melee Range</label>
                 <input type="number" placeholder="#" id="base-range-input" value="1" required>
             </div>
+            <h6>Ranged Combat Config</h6>
             <div class="combat-config-label-pair label-pair">
                 <label for="short-range-input">Close Ranged Attack Max Distance</label>
                 <input type="number" placeholder="#" id="short-range-input" value="6" required>
@@ -116,6 +117,7 @@
                 <label for="power-time-input">Power Shot Ranged Attack Time to Arrive</label>
                 <input type="number" placeholder="#" id="power-time-input" value="4" required>
             </div>
+            <h6>Spell Combat Config</h6>
             <div class="combat-config-label-pair label-pair">
                 <label for="hellfire-arrival-input">Hellfire Time to Arrive</label>
                 <input type="number" placeholder="#" id="hellfire-arrival-input" value="1" required>
@@ -131,6 +133,10 @@
             <div class="combat-config-label-pair label-pair">
                 <label for="hellfire-damage-falloff-input">Hellfire Damage Falloff</label>
                 <input type="number" placeholder="#" id="hellfire-damage-falloff-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="hellfire-range-input">Hellfire Range</label>
+                <input type="number" placeholder="#" id="hellfire-range-input" value="3" required>
             </div>
             <div class="combat-config-label-pair label-pair">
                 <label for="trap-count-input">Trap Count</label>
@@ -160,9 +166,21 @@
                 <label for="immobilize-immunity-input">Immobilization Immunity Time</label>
                 <input type="number" placeholder="#" id="immobilize-immunity-input" value="2" required>
             </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="max-spell-charges-input">Starting Max Spell Charges</label>
+                <input type="number" placeholder="#" id="max-spell-charges-input" value="3" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="starting-spell-charges-input">Starting Spell Charges</label>
+                <input type="number" placeholder="#" id="starting-spell-charges-input" value="1" required>
+            </div>
+            <div class="combat-config-label-pair label-pair">
+                <label for="ticks-per-spell-charge-input">Ticks Per Spell Charge</label>
+                <input type="number" placeholder="#" id="ticks-per-spell-charge-input" value="10" required>
+            </div>
         </div>
         <div id="view-config" class="config-section">
-            <h6>Scan Config</h6>
+            <h5>Scan Config</h5>
             <div class="view-config-label-pair label-pair">
                 <label for="base-view-input">Base View Distance</label>
                 <input type="number" placeholder="#" id="base-view-input" value="2" required>
@@ -177,7 +195,7 @@
             </div>
         </div>
         <div id="portents-config" class="config-section">
-            <h6>Portents Config</h6>
+            <h5>Portents Config</h5>
             <div class="portents-config-label-pair label-pair">
                 <label for="starting-portents-input">Starting Portents</label>
                 <input type="number" placeholder="#" id="starting-portents-input" value="0" required>
@@ -204,7 +222,7 @@
             </div>
         </div>
         <div id="reproduction-config" class="config-section">
-            <h6>Reproduction Config</h6>
+            <h5>Reproduction Config</h5>
             <div class="reproduction-config-label-pair label-pair">
                 <label for="reproduction-cost-input">Reproduction Portent Cost</label>
                 <input type="number" placeholder="#" id="reproduction-cost-input" value="3" required>

@@ -1,27 +1,14 @@
 # To Do List
 * Finish the game system
   * Magic Attacks
-    * Already implemented server-side (minus spell charge economy, post-immobilization immunity, user magic info), pending client side rendering.
-    * Three attack options: 
-      * Displacement: move a target to a position near them. 
-        * Instant arrival, 1-2 tile range, move a teras some upgradable number of tiles (if that spot has no other teras).
-        * Use this to do whatever you want but suggestion: trap synergy go brr. 
-        * Oh, and you can cast it on yourself or your teammates to move them even if they're otherwise immobilized.
-      * Trap: spawn some number of traps on tiles that will deny any teras that steps on them the right to move for some ticks.
-        * After a teras has been immobilized, give them immobilization immunity for some number of ticks
-        * immobilized duration increased by attacker upgrades and decreased by defender upgrades.
-        * Spawn n traps in maybe starting at 3 tile range from the teras.
-      * Hellfire: mark a spot. at the end of the next tick, that spot and all spots in a radius are consumed by hellfire.
-        * More damage the closer to the center a teras is. 
-    * Sounds OP? I thought of that. Every spell costs a spell charge.
-      * Each teras starts with one. Every 5 ticks (upgradable) they get another. They can hold 3 (upgradeable) at a time.
-      * So you wanna do a trap-displacement-fireball combo and get your archer buddy to power shot them as well? Gonna cost you 15 ticks worth of no spells.
+    * Client side rendering
   * Resource spending/upgrades
   * Refactor meleeattack to be decided in its own method (ie target pos, allows a way to spend mauler resources) rather than in decide actions
 * Finish the game renderer
   * Teras selector (view detailed info on the teras, ie the team, its health, and stats like kills or portents collected individually) - this can go under the game canvas itself, selected when you click on a teras
   * A loading indicator while the battle takes place.
-  * Oh now you have to implement ranged and magic attack rendering girl, have fun with that.
+  * Displacement rendering
+  * Damage indicator
 * Campaign
   * Design the campaign interface/pages.
   * Build the teras that will feature in the campaign

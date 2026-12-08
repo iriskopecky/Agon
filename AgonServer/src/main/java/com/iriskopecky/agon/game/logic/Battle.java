@@ -36,6 +36,8 @@ public class Battle {
     private ArrayList<BattleReplay.FreshTeras> spawned;
     private ArrayList<MeleeEvent> meleeEvents;
     private ArrayList<ProjectileImpactEvent> projectileImpactEvents;
+    private ArrayList<PendingHellfire> hellfireThisTick;
+
     //keep track of win conditions
     private ArrayList<Map.Entry<Long, TerasGlobalData>> winningTeams;
     private int tick;
@@ -95,7 +97,7 @@ public class Battle {
         }
 
         //if the game is not over yet, we have not reached an end condition.
-        if (tick < config.gameMaxDuration()) {
+        if (tick < config.gameMaxDuration() && surviving.size() > 1) {
             return false;
         }
 
@@ -139,6 +141,7 @@ public class Battle {
         spawned = new ArrayList<>();
         meleeEvents = new ArrayList<>();
         projectileImpactEvents = new ArrayList<>();
+        hellfireThisTick = new ArrayList<>();
 
         //move the generator if necessary
         if (ticksTillGeneratorChange <= 0) {
@@ -171,8 +174,8 @@ public class Battle {
         processMoves(parsedActions);
 
         //reproduction stage
-        offerReproduction();
         handlePendingMates();
+        offerReproduction();
 
         //spend resource check stage
         //TODO implement, not necessary for preliminary tests
@@ -530,6 +533,7 @@ public class Battle {
             //if the hellfire is spawning this tick.
             if (pending.ticks <= 0) {
                 toRemove.add(pending);
+                hellfireThisTick.add(pending);
                 //get those hit
                 Set<ServerTeras> hit = new HashSet<>();
                 pending.impactedPositions.forEach((pos) -> {
@@ -573,6 +577,9 @@ public class Battle {
         Collections.shuffle(wrapper.terasPendingMagicAttack, seededRandom);
         //handle spell choices this tick
         for (ServerTeras teras : wrapper.terasPendingMagicAttack) {
+            //skip teras with no spell charges remaining
+            if (teras.getCurrentSpellCharges() == 0) continue;
+
             MagicAttack choice = teras.magicAttack();
             //ensure at least one choice has been made
             if (choice == null || (choice.displacement() == null && choice.hellfire() == null && choice.traps() == null)) {
@@ -583,12 +590,19 @@ public class Battle {
             if (choice.hellfire() != null) {
                 int x = choice.hellfire().x();
                 int y = choice.hellfire().y();
+                Position pos = board.getGamePos(x, y);
+                int dist = pos.getComponentDistance(board.getGamePos(teras.getX(), teras.getY()), board.getWidth(), board.getHeight());
+                //if not in range, don't allow the hellfire
+                if (teras.getCurrentHellfireRange() < dist) {
+                    continue;
+                }
                 int damage = teras.getCurrentHellfireDamage();
                 int damageFalloff = teras.getCurrentHellfireDamageFalloff();
                 int radius = teras.getCurrentHellfireRadius();
-                PendingHellfire hellfire = new PendingHellfire(board.getGamePos(x, y), radius,
+                PendingHellfire hellfire = new PendingHellfire(pos, radius,
                         config.hellfireArrivalTime(), damage, damageFalloff, teras, board);
                 pendingHellfire.add(hellfire);
+                teras.spendSpellCharge();
                 continue;
             }
 
@@ -617,6 +631,11 @@ public class Battle {
                     traps.put(pos, trap);
                     spawned++;
                 }
+
+                if (spawned > 0) {
+                    teras.spendSpellCharge();
+                }
+
                 continue;
             }
 
@@ -659,6 +678,7 @@ public class Battle {
                     to.getX(), to.getY(),
                     toMove.getCurrentHealth(), toMove.getCurrentHealth(), toMove.isVisualRangeBoosted(),
                     toMove.isVisualRangeBoosted(), toMove.getSpentOnUpgrades(), toMove.getSpentOnUpgrades(), toMove.getUUID());
+            teras.spendSpellCharge();
         }
 
         return displaced;
@@ -673,7 +693,7 @@ public class Battle {
         if (traps.containsKey(pos)) {
             Trap trap = traps.get(pos);
             int immobilizeTime = trap.immobilizeTime - moved.getCurrentTrapImmobilizeResistance();
-            if (immobilizeTime > 0) {
+            if (immobilizeTime > 0 && !moved.isImmuneToImmobilization()) {
                 //if we stepped into the trap (without displacement), we have already moved and need to block movement for an extra tick
                 immobilizeTime = displaced ? immobilizeTime : immobilizeTime + 1;
                 moved.setImmobilized(immobilizeTime);
@@ -744,7 +764,7 @@ public class Battle {
 
             //filter for viable matches.
             List<ServerTeras> compatible = neighbors.stream()
-                    .filter((potential) -> !potential.isReproducing())
+                    .filter((potential) -> !potential.isReproducing() && potential.getTemplateId() == current.getTemplateId())
                     .toList();
             //if there are no viable matches, this teras doesn't get the choice to mate.
             if (compatible.isEmpty()) {
@@ -823,13 +843,24 @@ public class Battle {
                 players.add(offspring);
                 //inform it of its initial state intel
                 offspring.initialize(new InitialState(config.startingHealth(), config.baseMeleeDamage(),
-                        config.defaultMeleeRange(), config.shortRangedAttackDefaultDamage(), config.shortRangedAttackRange(), config.shortRangedAttackArrivalTime(), config.mediumRangedAttackDefaultDamage(), config.mediumRangedAttackArrivalTime(), config.powerShotAttackDefaultDamage(), config.powerShotAttackArrivalTime(), config.defaultViewDist(), config.startingPortents(),
+                        config.defaultMeleeRange(), config.shortRangedAttackDefaultDamage(),
+                        config.shortRangedAttackRange(), config.shortRangedAttackArrivalTime(),
+                        config.mediumRangedAttackDefaultDamage(), config.mediumRangedAttackArrivalTime(),
+                        config.powerShotAttackDefaultDamage(), config.powerShotAttackArrivalTime(),
+                        config.startingSpellCharges(), config.startingMaxSpellCharges(), config.startingTicksPerSpellCharge(),
+                        config.hellfireDefaultDamage(), config.hellfireDefaultRadius(), config.hellfireDefaultDamageFalloff(),
+                        config.hellfireRange(),
+                        config.trapDefaultLifetime(), config.trapDefaultImmobilizeTime(), 0,
+                        config.trapDefaultCount(), config.trapDefaultPlaceRange(), config.displacementDefaultRange(),
+                        config.displacementDefaultMoveDist(), config.defaultViewDist(), config.startingPortents(),
                         config.width(), config.height(), config.competitors().size() - 1,
                         config.baseRegen(), config.attackCritMult(), config.defenseCritMult(),
                         offspring.getX(), offspring.getY(), seededRandom));
                 spawned.add(new BattleReplay.FreshTeras(offspring.getTemplateId(), offspring.getMaxHealth(), offspring.getCurrentHealth(),
                         spawnPos.getX(), spawnPos.getY(), offspring.getUUID(), true, 0, offspring.isVisualRangeBoosted()));
-
+                TerasGlobalData data = globalData.get(offspring.getTemplateId());
+                GlobalDataChange.updateGlobalChange(teamChanges, data.portents, data.portents, data.surviving,
+                        ++data.surviving, offspring.getTemplateId());
             }
         }
         //remove all pairs that finished their mating process
@@ -898,6 +929,7 @@ public class Battle {
             teras.tickDownViewDist();
             teras.tickDownImmobilized();
             teras.tickDownReproduction();
+            teras.tickSpellCharges();
             boolean afterState = teras.isVisualRangeBoosted();
             //update the state (if this tick down ended the visual boost.
             if (prevState != afterState) {
@@ -924,9 +956,28 @@ public class Battle {
             int shortRangeDamage = teras.getCurrentShortRangeDamage();
             int longRangeDamage = teras.getCurrentMediumRangeDamage();
             int powerShotDamage = teras.getCurrentPowerShotDamage();
+            int spellCharges = teras.getCurrentSpellCharges();
+            int maxSpellCharges = teras.getCurrentMaxSpellCharges();
+            int spellChargesPerTick = teras.getCurrentTicksPerSpellCharge();
+            int ticksTillSpellCharge = teras.getTicksTillSpellCharge();
+            int hellfireDamage = teras.getCurrentHellfireDamage();
+            int hellfireRadius = teras.getCurrentHellfireRadius();
+            int hellfireFalloff = teras.getCurrentHellfireDamageFalloff();
+            int hellfireRange = teras.getCurrentHellfireRange();
+            int trapLifetime = teras.getCurrentTrapLifetime();
+            int trapImmobilizeTime = teras.getCurrentTrapImmobilizeTime(); //note that this is before the trapped teras applies their own trap resistance.
+            int trapImmobilizeResistance = teras.getCurrentTrapImmobilizeResistance();
+            int trapSpawnCount = teras.getCurrentTrapSpawnCount();
+            int trapPlaceRange = teras.getCurrentTrapPlaceRange();
+            int displacementRange = teras.getCurrentDisplacementRange();
+            int displacementMoveDist = teras.getCurrentDisplacementMoveDist();
             int meleeRange = teras.getCurrentMeleeRange();
             int regenAmount = teras.getCurrentRegen();
-            TickEndState state = new TickEndState(portents, health, maxHealth, viewDist, meleeDamage, meleeRange, shortRange, shortRangeDamage, longRangeDamage, powerShotDamage, regenAmount, teras.getX(), teras.getY());
+            TickEndState state = new TickEndState(portents, health, maxHealth, viewDist, meleeDamage, meleeRange,
+                    shortRange, shortRangeDamage, longRangeDamage, powerShotDamage, spellCharges, ticksTillSpellCharge,
+                    spellChargesPerTick, maxSpellCharges, hellfireDamage, hellfireRadius, hellfireFalloff, hellfireRange,
+                    trapLifetime, trapImmobilizeTime, trapImmobilizeResistance, trapSpawnCount, trapPlaceRange,
+                    displacementRange, displacementMoveDist,  regenAmount, teras.getX(), teras.getY());
             //send the package to the teras
             teras.tickEndState(state);
         }
@@ -958,7 +1009,15 @@ public class Battle {
                     pos.addOccupyingTeras(teras);
                     //inform it of its initial state intel
                     teras.initialize(new InitialState(config.startingHealth(), config.baseMeleeDamage(),
-                            config.defaultMeleeRange(), config.shortRangedAttackDefaultDamage(), config.shortRangedAttackRange(), config.shortRangedAttackArrivalTime(), config.mediumRangedAttackDefaultDamage(), config.mediumRangedAttackArrivalTime(), config.powerShotAttackDefaultDamage(), config.powerShotAttackArrivalTime(), config.defaultViewDist(), config.startingPortents(),
+                            config.defaultMeleeRange(), config.shortRangedAttackDefaultDamage(),
+                            config.shortRangedAttackRange(), config.shortRangedAttackArrivalTime(),
+                            config.mediumRangedAttackDefaultDamage(), config.mediumRangedAttackArrivalTime(),
+                            config.powerShotAttackDefaultDamage(), config.powerShotAttackArrivalTime(),
+                            config.startingSpellCharges(), config.startingMaxSpellCharges(), config.startingTicksPerSpellCharge(),
+                            config.hellfireDefaultDamage(), config.hellfireDefaultRadius(), config.hellfireDefaultDamageFalloff(),
+                            config.hellfireRange(), config.trapDefaultLifetime(), config.trapDefaultImmobilizeTime(), 0,
+                            config.trapDefaultCount(), config.trapDefaultPlaceRange(), config.displacementDefaultRange(),
+                            config.displacementDefaultMoveDist(), config.defaultViewDist(), config.startingPortents(),
                             config.width(), config.height(), config.competitors().size() - 1,
                             config.baseRegen(), config.attackCritMult(), config.defenseCritMult(),
                             teras.getX(), teras.getY(), seededRandom));
@@ -1080,8 +1139,30 @@ public class Battle {
                     projectile.startingPos.getX(), projectile.startingPos.getY(), projectile.startingTicks, projectile.ticks, projectile.type));
         }
 
+        //get hellfire
+        ArrayList<PendingHellfireTile> hellfire = new ArrayList<>();
+        for (PendingHellfire pending : pendingHellfire) {
+            for (Position pos : pending.impactedPositions) {
+                hellfire.add(new PendingHellfireTile(pos.getX(), pos.getY(), pending.ticks, pending.startingTicks));
+            }
+        }
+        for (PendingHellfire pending : hellfireThisTick) {
+            for (Position pos : pending.impactedPositions) {
+                hellfire.add(new PendingHellfireTile(pos.getX(), pos.getY(), pending.ticks, pending.startingTicks));
+            }
+        }
+
+        //get traps
+        ArrayList<TrapView> trapViews = new ArrayList<>();
+        for (Map.Entry<Position, Trap> trap : traps.entrySet()) {
+            trapViews.add(new TrapView(trap.getKey().getX(), trap.getKey().getY(), trap.getValue().remainingLifetime,
+                    trap.getValue().startingLifetime, trap.getValue().owner.getTemplateId()));
+        }
+
+        //construct the tick change.
         return new BattleReplay.TickChanges(portentChanges, generatorChangedThisTick, newTiles, oldTiles, updatedTeams,
-                terataChanged, killedThisTick, spawned, meleeEvents, pendingProjectileViews, projectileImpactEvents);
+                terataChanged, killedThisTick, spawned, meleeEvents, pendingProjectileViews, projectileImpactEvents,
+                hellfire, trapViews);
     }
 
     /**
