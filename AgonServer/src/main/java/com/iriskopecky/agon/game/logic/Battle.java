@@ -1241,6 +1241,22 @@ public class Battle {
             ServerTeras second
     ) {}
 
+    public static class DamageEvent {
+        public ServerTeras teras;
+        public int healthBefore;
+        public int healthAfter;
+
+        public DamageEvent(ServerTeras teras, int healthBefore, int healthAfter) {
+            this.teras = teras;
+            this.healthBefore = healthBefore;
+            this.healthAfter = healthAfter;
+        }
+
+        public int getDamage() {
+            return healthAfter - healthBefore;
+        }
+    }
+
     static class Projectile {
         public Position pos;
         public Position startingPos;

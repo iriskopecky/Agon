@@ -5,6 +5,7 @@ import com.iriskopecky.agon.game.runners.RunnerBridge;
 import com.iriskopecky.util.*;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.HashMap;
 import java.util.UUID;
 
 /**
@@ -269,6 +270,7 @@ public class ServerTeras {
      * Process health regen this tick
      */
     public void processRegen() {
+        int prevHealth = currentHealth;
         currentHealth = Math.min(currentHealth + currentRegen, maxHealth);
     }
 
@@ -287,7 +289,9 @@ public class ServerTeras {
      * @return True if the teras has died as a result. False, otherwise
      */
     public boolean applyDamage(int damage) {
+        int prevHealth = currentHealth;
         currentHealth -= damage;
+
         return currentHealth <= 0;
     }
 

@@ -787,7 +787,6 @@ function drawInterpolatedMovement(previous, current, progress) {
         } else {
             x = lerp(prevX, currX, progress) * tileSide + paddingToRender;
             y = lerp(prevY, currY, progress) * tileSide + paddingToRender;
-
         }
 
         //figure out glint colors
@@ -819,6 +818,35 @@ function drawInterpolatedMovement(previous, current, progress) {
         if (glintOpacity > 0) {
             drawTerasWithGlint(image, x, y, sizeToRender, color, performance.now(), glintOpacity);
         }
+        //draw the damage indicator
+        let healthDiff = currHealth - prevHealth;
+        if (healthDiff === 0) continue;
+        let healthString;
+        if (healthDiff < 0) {
+            healthString = "-" + Math.abs(healthDiff);
+        } else {
+            healthString = "+" + healthDiff;
+        }
+        let textX = x + sizeToRender;
+        let textY = y - tileSide / 3 * progress;
+        let maxTextOpacity = 1;
+        let textOpacity = maxTextOpacity;
+        if (progress < 0.6) {
+            textOpacity = clamp(lerp(0, maxTextOpacity, progress/0.6), maxTextOpacity);
+        } else if (progress > 0.8) {
+            textOpacity = clamp(lerp(maxTextOpacity, 0, (progress - 0.8) / 0.2), maxTextOpacity);
+        }
+        context.save();
+        context.globalAlpha = textOpacity;
+        context.font = `bold ${tileSide * 0.4}px Arial`;
+        context.textAlign = "left";
+        context.textBaseline = "bottom";
+        context.fillStyle = mixColors(currentFrame.teamMap[id].teamColor, "#000000", 0.2);
+        context.strokeStyle = healthDiff < 0 ? "#FF2222" : "#22FF22";
+        context.lineWidth = 0.25;
+        context.strokeText(healthString, textX, textY);
+        context.fillText(healthString, textX, textY);
+        context.restore();
     }
 
     //reset global opacity
