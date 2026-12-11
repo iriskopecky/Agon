@@ -5,11 +5,10 @@ import com.iriskopecky.agon.data.AccountRepository;
 import com.iriskopecky.agon.data.Teras;
 import com.iriskopecky.agon.data.TerasRepository;
 import com.iriskopecky.agon.game.logic.GameConfig;
-import com.iriskopecky.agon.game.logic.UpgradeConfig;
 import com.iriskopecky.agon.game.logic.UpgradeUtil;
 import com.iriskopecky.agon.services.BattleService;
 import com.iriskopecky.agon.services.TerataService;
-import com.iriskopecky.util.UpgradeState;
+import com.iriskopecky.agon.game.logic.UpgradeConfig;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -76,7 +75,7 @@ public class StartBattleController {
         }
 
         //build the GameConfig
-        UpgradeUtil util = UpgradeUtil.generateUpgradeInfo(requestBody.upgradeCosts);
+        UpgradeUtil util = UpgradeUtil.generateUpgradeInfo(requestBody.upgradeCosts, requestBody.upgradeConfig);
         GameConfig config = new GameConfig(requestBody.width, requestBody.height, terata, terataCount,
                 requestBody.health, requestBody.seed, requestBody.generatorRadius, requestBody.generatorLifetime,
                 requestBody.globalPortentsPerTick, requestBody.generatorPortentsPerTick, requestBody.viewDist,
@@ -147,7 +146,8 @@ public class StartBattleController {
         int startingMaxSpellCharges,
         int startingSpellCharges,
         int startingTicksPerSpellCharge,
-        BattleLaunchUpgradeCosts upgradeCosts
+        BattleLaunchUpgradeCosts upgradeCosts,
+        UpgradeConfig upgradeConfig
     ) {
         public record BattleLaunchUpgradeCosts(
                 GeneralCosts general,
@@ -155,7 +155,8 @@ public class StartBattleController {
                 MaulerCosts mauler,
                 CasterCosts caster
         ) {
-            public record UpgradePricing(int cost, int requiredSpecializationInvestment) {}
+            public record UpgradePricing(int cost, int requiredSpecializationInvestment) {
+            }
 
             public record GeneralCosts(
                     UpgradePricing immobilizationResistance1,
@@ -173,7 +174,8 @@ public class StartBattleController {
                     UpgradePricing minorRegenSpeed1,
                     UpgradePricing minorRegenSpeed2,
                     UpgradePricing minorRegenSpeed3
-            ) {}
+            ) {
+            }
 
             public record StalkerCosts(
                     UpgradePricing feignDeath,
@@ -241,7 +243,8 @@ public class StartBattleController {
                     UpgradePricing zoomedScope1,
                     UpgradePricing zoomedScope2,
                     UpgradePricing zoomedScope3
-            ) {}
+            ) {
+            }
 
             public record MaulerCosts(
                     UpgradePricing blooddance,
@@ -328,7 +331,8 @@ public class StartBattleController {
                     UpgradePricing everflowingStrength1,
                     UpgradePricing everflowingStrength2,
                     UpgradePricing everflowingStrength3
-            ) {}
+            ) {
+            }
 
             public record CasterCosts(
                     UpgradePricing castersMomentum,
@@ -472,7 +476,7 @@ public class StartBattleController {
                     UpgradePricing ticksPerSpellCharge1,
                     UpgradePricing ticksPerSpellCharge2,
                     UpgradePricing ticksPerSpellCharge3
-            ) {}
+            ) { }
         }
     }
 

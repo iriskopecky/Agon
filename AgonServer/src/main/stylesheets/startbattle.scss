@@ -2,8 +2,8 @@
 
 #start-battle-content {
   display: flex;
-  flex-flow: row;
-  align-items: start;
+  flex-flow: column;
+  align-items: center;
   justify-content: start;
   gap: 4em;
   margin-bottom: 4em;
@@ -73,7 +73,7 @@
     gap: 0.5em;
     padding-top: 2em;
     padding-bottom: 2em;
-    .config-section {
+    .config-section, .upgrade-details {
       width: 100%;
       display: flex;
       flex-flow: column;

@@ -98,6 +98,20 @@ select option {
   color: #f0f9f9;
 }
 
+summary {
+  cursor: pointer;
+  font-family: "Open Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: bold;
+  font-style: normal;
+  font-size: 1em;
+  color: #f0f9f9;
+}
+
+summary::marker {
+  color: transparent;
+}
+
 h1 {
   font-family: "Open Sans", sans-serif;
   font-optical-sizing: auto;

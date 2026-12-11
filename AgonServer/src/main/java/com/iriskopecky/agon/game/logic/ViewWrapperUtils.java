@@ -56,16 +56,6 @@ public class ViewWrapperUtils {
             return false;
         }
 
-        //ensure melee is within range.
-        if (actions.primary() == ActionPair.PrimaryAction.MELEE_ATTACK) {
-            GameBoard.Position currentPos = board.getGamePos(teras.getPos().getX(), teras.getPos().getY());
-            GameBoard.Position targetPos = board.getGamePos(actions.targetX(), actions.targetY());
-            int range = currentPos.getComponentDistance(targetPos, board.getWidth(), board.getHeight());
-            if (range > teras.getCurrentMeleeRange()) {
-                return false;
-            }
-        }
-
         return true;
     }
 }

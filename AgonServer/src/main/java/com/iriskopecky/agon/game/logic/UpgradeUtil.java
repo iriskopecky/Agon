@@ -58,7 +58,7 @@ public record UpgradeUtil(
      * @param upgradeCosts The request sent by the user for their upgrade cost config.
      * @return An instance of upgradeUtil storing all relevant data.
      */
-    public static UpgradeUtil generateUpgradeInfo(BattleLaunchUpgradeCosts upgradeCosts) {
+    public static UpgradeUtil generateUpgradeInfo(BattleLaunchUpgradeCosts upgradeCosts, UpgradeConfig config) {
         GeneralCosts generalCosts = upgradeCosts.general();
         StalkerCosts stalkerCosts = upgradeCosts.stalker();
         MaulerCosts maulerCosts = upgradeCosts.mauler();
@@ -693,7 +693,7 @@ public record UpgradeUtil(
         startingUpgradeState.stalkerSpecializationInvestment = 0;
         startingUpgradeState.casterSpecializationInvestment = 0;
 
-        return new UpgradeUtil(null, startingUpgradeState);
+        return new UpgradeUtil(config, startingUpgradeState);
     }
 
     /**

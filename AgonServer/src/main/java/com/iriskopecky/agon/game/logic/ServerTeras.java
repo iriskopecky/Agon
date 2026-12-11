@@ -3,6 +3,7 @@ package com.iriskopecky.agon.game.logic;
 import com.iriskopecky.agon.data.Teras;
 import com.iriskopecky.agon.game.runners.RunnerBridge;
 import com.iriskopecky.util.*;
+import com.iriskopecky.util.UpgradeState.UpgradeId;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -408,7 +409,9 @@ public class ServerTeras {
 
 
 
-
+    private UpgradeConfig upgradeConfig() {
+        return config.upgradeUtilities().config();
+    }
 
     public Coord getPos() {
         return pos;
@@ -496,6 +499,14 @@ public class ServerTeras {
     }
 
     public int getCurrentTrapImmobilizeResistance() {
+        if (has(UpgradeId.IMMOBILIZATION_RESISTANCE_3)) {
+            return upgradeConfig().general().immobilizationResistance3TicksReduced();
+        } else if (has(UpgradeId.IMMOBILIZATION_RESISTANCE_2)) {
+            return upgradeConfig().general().immobilizationResistance2TicksReduced();
+        } else if (has(UpgradeId.IMMOBILIZATION_RESISTANCE_1)) {
+            return upgradeConfig().general().immobilizationResistance1TicksReduced();
+        }
+
         return 0;
     }
 

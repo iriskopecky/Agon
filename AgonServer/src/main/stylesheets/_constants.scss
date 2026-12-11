@@ -104,6 +104,18 @@ select {
     color: $secondary;
   }
 }
+summary {
+  cursor: pointer;
+  font-family: 'Open Sans', sans-serif;
+  font-optical-sizing: auto;
+  font-weight: bold;
+  font-style: normal;
+  font-size: 1em;
+  color: $secondary;
+}
+summary::marker {
+  color: transparent;
+}
 //@supports (appearance: base-select) { //doesn't work on firefox, assess these upgrades later. But let's be real select doesn't allow search we have to build a custom one.
 //  select,
 //  ::picker(select) {

@@ -378,8 +378,9 @@ public class Battle {
                 continue;
             }
             Position attackPos = board.getGamePos(requestedTarget.first(), requestedTarget.second());
+            int dist = attackPos.getComponentDistance(board.getGamePos(attacker.getX(), attacker.getY()), board.getWidth(), board.getHeight());
             //ensure the attacker did not miss
-            if (!attackPos.isPositionOccupied()) {
+            if (!attackPos.isPositionOccupied() || dist > attacker.getCurrentMeleeRange()) {
                 continue; //attack missed lol embarrassing they haven't even moved yet, skip it.
             }
             ServerTeras defender = attackPos.getOccupant();
