@@ -28,6 +28,7 @@ public record TickEndState(
         int displacementMoveDist,
         int regenAmount,
         int posX,
-        int posY
+        int posY,
+        UpgradeState upgradeState
 ) {
 }

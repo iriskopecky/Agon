@@ -37,6 +37,7 @@ public record InitialState(
         float defenseCritMult,
         int posX,
         int posY,
-        Random random
+        Random random,
+        UpgradeState initialUpgradeState
 ) {
 }

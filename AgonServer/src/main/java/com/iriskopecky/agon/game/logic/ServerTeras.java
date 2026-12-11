@@ -83,6 +83,7 @@ public class ServerTeras {
     private int currentRecoveryTimer;
     //upgrades
     private int spentOnUpgrades;
+    private UpgradeState upgradeState;
 
     public ServerTeras(GameConfig config, Teras templateTeras, Coord startingPos, RunnerBridge bridge, Battle battle) {
         //handle messaging the runner

@@ -5,8 +5,10 @@ import com.iriskopecky.agon.data.AccountRepository;
 import com.iriskopecky.agon.data.Teras;
 import com.iriskopecky.agon.data.TerasRepository;
 import com.iriskopecky.agon.game.logic.GameConfig;
+import com.iriskopecky.agon.game.logic.UpgradeConfig;
 import com.iriskopecky.agon.services.BattleService;
 import com.iriskopecky.agon.services.TerataService;
+import com.iriskopecky.util.UpgradeState;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -73,6 +75,8 @@ public class StartBattleController {
         }
 
         //build the GameConfig
+        UpgradeConfig upgradeConfig = null; //TODO implement
+        UpgradeState initialUpgradeState = null; //TODO implement
         GameConfig config = new GameConfig(requestBody.width, requestBody.height, terata, terataCount,
                 requestBody.health, requestBody.seed, requestBody.generatorRadius, requestBody.generatorLifetime,
                 requestBody.globalPortentsPerTick, requestBody.generatorPortentsPerTick, requestBody.viewDist,
@@ -86,7 +90,8 @@ public class StartBattleController {
                 requestBody.hellfireDefaultDamageFalloff, requestBody.hellfireRange, requestBody.trapDefaultCount, requestBody.trapDefaultImmobilizeTime,
                 requestBody.trapDefaultLifetime, requestBody.trapDefaultPlaceRange, requestBody.displacementDefaultRange,
                 requestBody.displacementDefaultMoveDist, requestBody.immobilizeImmunityTime,
-                requestBody.startingMaxSpellCharges, requestBody.startingSpellCharges, requestBody.startingTicksPerSpellCharge);
+                requestBody.startingMaxSpellCharges, requestBody.startingSpellCharges, requestBody.startingTicksPerSpellCharge,
+                initialUpgradeState, upgradeConfig);
 
         //start the battle.
         String battleId = battleService.prepBattle(config);

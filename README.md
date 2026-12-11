@@ -1,14 +1,11 @@
 # To Do List
 * Finish the game system
-  * Magic Attacks
-    * Client side rendering
   * Resource spending/upgrades
   * Refactor meleeattack to be decided in its own method (ie target pos, allows a way to spend mauler resources) rather than in decide actions
+  * Make some of the playerteras methods non-abstract (provide a default implementation) so that teras don't have to implement them if they do not wish to. Particularly useful for specializations and for having more methods that are only used if you unlock a certain ability via upgrades. 
 * Finish the game renderer
   * Teras selector (view detailed info on the teras, ie the team, its health, and stats like kills or portents collected individually) - this can go under the game canvas itself, selected when you click on a teras
   * A loading indicator while the battle takes place.
-  * Displacement rendering
-  * Damage indicator
 * Campaign
   * Design the campaign interface/pages.
   * Build the teras that will feature in the campaign

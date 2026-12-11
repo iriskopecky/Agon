@@ -1,6 +1,7 @@
 package com.iriskopecky.agon.game.logic;
 
 import com.iriskopecky.agon.data.Teras;
+import com.iriskopecky.util.UpgradeState;
 
 import java.util.List;
 
@@ -50,5 +51,7 @@ public record GameConfig(
         int immobilizeImmunityTime,
         int startingMaxSpellCharges,
         int startingSpellCharges,
-        int startingTicksPerSpellCharge
+        int startingTicksPerSpellCharge,
+        UpgradeState initialUpgradeState,
+        UpgradeConfig upgradeConfig
 ) {}
