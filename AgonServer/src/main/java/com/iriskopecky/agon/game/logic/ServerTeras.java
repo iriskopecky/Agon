@@ -6,7 +6,6 @@ import com.iriskopecky.util.*;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.util.HashMap;
 import java.util.UUID;
 
 /**
@@ -21,6 +20,7 @@ public class ServerTeras {
     private final long templateId;
     private final Battle battle;
     private final Teras teras;
+    private final GameConfig config;
 
     // store game data
     private final int maxHealth;
@@ -40,45 +40,28 @@ public class ServerTeras {
     private int currentMeleeDamage;
     //ranged attack logic
     private int defaultShortRangeAttackDistance;
-    private int currentShortRangeAttackDistance;
     private int defaultShortRangeDamage;
-    private int currentShortRangeDamage;
     private int defaultMediumRangeDamage;
-    private int currentMediumRangeDamage;
     private int defaultPowerShotDamage;
-    private int currentPowerShotDamage;
     //spell attack logic
     private int defaultMaxSpellCharges;
-    private int currentMaxSpellCharges;
-    private int currentSpellCharges;
     private int defaultTicksPerSpellCharge;
-    private int currentTicksPerSpellCharge;
     private int ticksTillNextSpellCharge;
     private int defaultHellfireDamage;
-    private int currentHellfireDamage;
     private int defaultHellfireRadius;
-    private int currentHellfireRadius;
     private int defaultHellfireDamageFalloff;
-    private int currentHellfireDamageFalloff;
     private int defaultHellfireRange;
-    private int currentHellfireRange;
     private int defaultTrapLifetime;
-    private int currentTrapLifetime;
     private int defaultTrapImmobilizeTime;
-    private int currentTrapImmobilizeTime;
-    private int currentTrapImmobilizeResistance;
     private int defaultTrapSpawnCount;
-    private int currentTrapSpawnCount;
     private int defaultTrapPlaceRange;
-    private int currentTrapPlaceRange;
     private int defaultDisplacementRange;
-    private int currentDisplacementRange;
     private int defaultDisplacementMoveDist;
-    private int currentDisplacementMoveDist;
     private int maxImmobilizedTimer;
-    private int currentImmobilizedTimer;
     private int defaultImmobilizedImmunity;
-    private int currentImmobilizedImmunity;
+    private int immobilizedTimer;
+    private int immobilizedImmunityTimer;
+    private int currentSpellCharges;
     //reproduction
     private final int maxReproduceRecoveryTime;
     private int currentRecoveryTimer;
@@ -92,6 +75,7 @@ public class ServerTeras {
         this.uuid = UUID.randomUUID().toString();
         this.mapper = JsonMapper.builder().build();
         this.battle = battle; //keep track of the battle instance for error reporting
+        this.config = config;
         bridge.sendMessage(new Message(uuid, Message.Command.MAKE, null), battle);
 
         //prep defaults
@@ -111,44 +95,26 @@ public class ServerTeras {
         this.teras = templateTeras;
         this.spentOnUpgrades = 0;
         this.defaultShortRangeAttackDistance = config.shortRangedAttackRange();
-        this.currentShortRangeAttackDistance = defaultShortRangeAttackDistance;
         this.defaultShortRangeDamage = config.shortRangedAttackDefaultDamage();
-        this.currentShortRangeDamage = defaultShortRangeDamage;
         this.defaultMediumRangeDamage = config.mediumRangedAttackDefaultDamage();
-        this.currentMediumRangeDamage = defaultMediumRangeDamage;
         this.defaultPowerShotDamage = config.powerShotAttackDefaultDamage();
-        this.currentPowerShotDamage = defaultPowerShotDamage;
         this.defaultHellfireDamage = config.hellfireDefaultDamage();
-        this.currentHellfireDamage = defaultHellfireDamage;
         this.defaultHellfireRadius = config.hellfireDefaultRadius();
-        this.currentHellfireRadius = defaultHellfireRadius;
         this.defaultHellfireDamageFalloff = config.hellfireDefaultDamageFalloff();
-        this.currentHellfireDamageFalloff = defaultHellfireDamageFalloff;
         this.defaultHellfireRange = config.hellfireRange();
-        this.currentHellfireRange = defaultHellfireRange;
         this.defaultTrapLifetime = config.trapDefaultLifetime();
-        this.currentTrapLifetime = defaultTrapLifetime;
         this.defaultTrapImmobilizeTime = config.trapDefaultImmobilizeTime();
-        this.currentTrapImmobilizeTime = defaultTrapImmobilizeTime;
-        this.currentTrapImmobilizeResistance = 0; //start off with no resistance to traps
         this.defaultTrapSpawnCount = config.trapDefaultCount();
-        this.currentTrapSpawnCount = defaultTrapSpawnCount;
         this.defaultTrapPlaceRange = config.trapDefaultPlaceRange();
-        this.currentTrapPlaceRange = defaultTrapPlaceRange;
         this.defaultDisplacementRange = config.displacementDefaultRange();
-        this.currentDisplacementRange = defaultDisplacementRange;
         this.defaultDisplacementMoveDist = config.displacementDefaultMoveDist();
-        this.currentDisplacementMoveDist = defaultDisplacementMoveDist;
         this.maxImmobilizedTimer = 0;
-        this.currentImmobilizedTimer = 0;
+        this.immobilizedTimer = 0;
+        this.immobilizedImmunityTimer = 0;
+        this.currentSpellCharges = 0;
         this.defaultImmobilizedImmunity = config.immobilizeImmunityTime();
-        this.currentImmobilizedImmunity = 0;
         this.defaultMaxSpellCharges = config.startingMaxSpellCharges();
-        this.currentMaxSpellCharges = defaultMaxSpellCharges;
-        this.currentSpellCharges = config.startingSpellCharges();
         this.defaultTicksPerSpellCharge = config.startingTicksPerSpellCharge();
-        this.currentTicksPerSpellCharge = defaultTicksPerSpellCharge;
-        this.ticksTillNextSpellCharge = currentTicksPerSpellCharge;
         this.upgradeState = config.upgradeUtilities().startingUpgradeState().clone();
     }
 
@@ -288,7 +254,7 @@ public class ServerTeras {
     /**
      * Boost this teras's scan range for a bit.
      */
-    public void boostScanRange(GameConfig config) {
+    public void boostScanRange() {
         boostedViewDistDuration += config.expandedSightRangeTicks();
         //repeated boosts only extend duration, not dist even further.
         currentViewDist = baseViewDist + config.expandedSightRangeBoost();
@@ -330,7 +296,7 @@ public class ServerTeras {
      * Detect if this teras is immobilized
      */
     public boolean isImmobilized() {
-        return currentImmobilizedTimer > 0;
+        return immobilizedTimer > 0;
     }
 
     /**
@@ -340,9 +306,9 @@ public class ServerTeras {
         //if not already immobilized, allow it.
         if (!isImmobilized()) {
             this.maxImmobilizedTimer = immobilizedTime;
-            this.currentImmobilizedTimer = maxImmobilizedTimer;
+            this.immobilizedTimer = maxImmobilizedTimer;
         } else {
-            this.currentImmobilizedTimer = Math.max(currentImmobilizedTimer, immobilizedTime);
+            this.immobilizedTimer = Math.max(immobilizedTimer, immobilizedTime);
             this.maxImmobilizedTimer = Math.max(maxImmobilizedTimer, immobilizedTime);
         }
     }
@@ -351,11 +317,11 @@ public class ServerTeras {
      * Tick down the immobilized timer.
      */
     public void tickDownImmobilized() {
-        int priorImmobilizedTimer = currentImmobilizedTimer;
-        currentImmobilizedTimer = Math.max(0, currentImmobilizedTimer - 1);
-        currentImmobilizedImmunity = Math.max(0, currentImmobilizedImmunity - 1);
-        if (currentImmobilizedTimer == 0 && priorImmobilizedTimer != currentImmobilizedTimer) {
-            currentImmobilizedImmunity = defaultImmobilizedImmunity;
+        int priorImmobilizedTimer = immobilizedTimer;
+        immobilizedTimer = Math.max(0, immobilizedTimer - 1);
+        immobilizedImmunityTimer = Math.max(0, immobilizedImmunityTimer - 1);
+        if (immobilizedTimer == 0 && priorImmobilizedTimer != immobilizedTimer) {
+            immobilizedImmunityTimer = defaultImmobilizedImmunity;
         }
     }
 
@@ -363,17 +329,17 @@ public class ServerTeras {
      * Returns whether this teras is immune to immobilization
      */
     public boolean isImmuneToImmobilization() {
-        return currentImmobilizedImmunity != 0;
+        return immobilizedImmunityTimer != 0;
     }
 
     /**
      * Tick progression toward the next spell charge.
      */
     public void tickSpellCharges() {
-        if (currentSpellCharges != currentMaxSpellCharges) {
+        if (getCurrentSpellCharges() != getCurrentMaxSpellCharges()) {
             ticksTillNextSpellCharge--;
             if (ticksTillNextSpellCharge <= 0) {
-                ticksTillNextSpellCharge = currentTicksPerSpellCharge;
+                ticksTillNextSpellCharge = getCurrentTicksPerSpellCharge();
                 currentSpellCharges = currentSpellCharges + 1;
             }
         }
@@ -436,6 +402,10 @@ public class ServerTeras {
         return boostedViewDistDuration != 0;
     }
 
+    public boolean has(UpgradeState.UpgradeId id) {
+        return upgradeState.isUnlocked(id);
+    }
+
 
 
 
@@ -495,58 +465,58 @@ public class ServerTeras {
     }
 
     public int getCurrentShortRangeDamage() {
-        return currentShortRangeDamage;
+        return defaultShortRangeDamage;
     }
 
     public int getCurrentShortRangeAttackDistance() {
-        return currentShortRangeAttackDistance;
+        return defaultShortRangeAttackDistance;
     }
 
     public int getCurrentMediumRangeDamage() {
-        return currentMediumRangeDamage;
+        return defaultMediumRangeDamage;
     }
 
     public int getCurrentPowerShotDamage() {
-        return currentPowerShotDamage;
+        return defaultPowerShotDamage;
     }
 
     public int getCurrentHellfireDamage() {
-        return currentHellfireDamage;
+        return defaultHellfireDamage;
     }
     public int getCurrentHellfireRadius() {
-        return currentHellfireRadius;
+        return defaultHellfireRadius;
     }
 
     public int getCurrentTrapLifetime() {
-        return currentTrapLifetime;
+        return defaultTrapLifetime;
     }
 
     public int getCurrentTrapImmobilizeTime() {
-        return currentTrapImmobilizeTime;
+        return defaultTrapImmobilizeTime;
     }
 
     public int getCurrentTrapImmobilizeResistance() {
-        return currentTrapImmobilizeResistance;
+        return 0;
     }
 
     public int getCurrentTrapSpawnCount() {
-        return currentTrapSpawnCount;
+        return defaultTrapSpawnCount;
     }
 
     public int getCurrentHellfireDamageFalloff() {
-        return currentHellfireDamageFalloff;
+        return defaultHellfireDamageFalloff;
     }
 
     public int getCurrentDisplacementRange() {
-        return currentDisplacementRange;
+        return defaultDisplacementRange;
     }
 
     public int getCurrentDisplacementMoveDist() {
-        return currentDisplacementMoveDist;
+        return defaultDisplacementMoveDist;
     }
 
     public int getCurrentTrapPlaceRange() {
-        return currentTrapPlaceRange;
+        return defaultTrapPlaceRange;
     }
 
     public int getCurrentSpellCharges() {
@@ -558,15 +528,15 @@ public class ServerTeras {
     }
 
     public int getCurrentMaxSpellCharges() {
-        return currentMaxSpellCharges;
+        return defaultMaxSpellCharges;
     }
 
     public int getCurrentTicksPerSpellCharge() {
-        return currentTicksPerSpellCharge;
+        return defaultTicksPerSpellCharge;
     }
 
     public int getCurrentHellfireRange() {
-        return currentHellfireRange;
+        return defaultHellfireRange;
     }
 
     public UpgradeState getUpgradeState() {return upgradeState;}

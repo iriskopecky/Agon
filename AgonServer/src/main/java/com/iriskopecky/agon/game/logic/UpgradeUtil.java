@@ -1,13 +1,12 @@
 package com.iriskopecky.agon.game.logic;
 
-import com.iriskopecky.agon.controllers.app.StartBattleController;
+import com.iriskopecky.util.PortentState;
 import com.iriskopecky.util.UpgradeState;
 import com.iriskopecky.util.UpgradeState.*;
 import static com.iriskopecky.util.UpgradeState.Specialization.*;
 import static com.iriskopecky.util.UpgradeState.UpgradeId.*;
 import com.iriskopecky.agon.controllers.app.StartBattleController.BattleLaunchRequest.BattleLaunchUpgradeCosts;
 import com.iriskopecky.agon.controllers.app.StartBattleController.BattleLaunchRequest.BattleLaunchUpgradeCosts.*;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
 
@@ -16,8 +15,38 @@ public record UpgradeUtil(
         UpgradeState startingUpgradeState
 ) {
 
+    /**
+     * Helper to give a teras their upgrade and charge them for it if applicable
+     */
+    public static void tryApplyPurchase(UpgradeId target, ServerTeras buyer, TerasGlobalData teamData,
+                                        ArrayList<Battle.GlobalDataChange> teamChanges) {
+        //store prev portents for tracking
+        int prevPortents = teamData.portents;
+        //get the current upgrade state
+        UpgradeState state = buyer.getUpgradeState();
+        //ensure the player can make the purchase
+        if (!state.canPurchase(target, new PortentState(prevPortents))) {
+            return;
+        }
 
+        //execute the purchase
+        UpgradeDefinition def = state.allUpgrades.get(target);
+        int cost = def.cost();
+        if (def.specialization() == CASTER) {
+            state.casterSpecializationInvestment += cost;
+        } else if (def.specialization() == STALKER) {
+            state.stalkerSpecializationInvestment += cost;
+        } else if (def.specialization() == MAULER) {
+            state.maulerSpecializationInvestment += cost;
+        }
+        state.purchased.add(target);
 
+        //update the team portents change
+        int afterPortents = prevPortents - cost;
+        teamData.portents = afterPortents;
+        Battle.GlobalDataChange.updateGlobalChange(teamChanges, prevPortents, afterPortents, teamData.surviving,
+                teamData.surviving, buyer.getTemplateId());
+    }
 
 
 

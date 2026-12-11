@@ -1,4 +1,6 @@
 package com.iriskopecky.util;
 
-public record Purchase() {
+public record Purchase(
+        UpgradeState.UpgradeId upgrade
+) {
 }

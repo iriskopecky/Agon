@@ -179,7 +179,7 @@ public class Battle {
         offerReproduction();
 
         //spend resource check stage
-        //TODO implement, not necessary for preliminary tests
+        offerUpgradeShopping();
 
         //tick down duration effects
         tickDownDurations();
@@ -347,7 +347,7 @@ public class Battle {
         //for each teras spending its turn to boost scan range
         for (ServerTeras teras : wrapper.terasPendingScanRangeBoost()) {
             boolean prevState = teras.isVisualRangeBoosted();
-            teras.boostScanRange(config);
+            teras.boostScanRange();
             TerasChange.updateTerasChange(terasChanges, teras.getX(), teras.getY(), teras.getX(), teras.getY(),
                     teras.getCurrentHealth(), teras.getCurrentHealth(), prevState, teras.isVisualRangeBoosted(),
                     teras.getSpentOnUpgrades(), teras.getSpentOnUpgrades(), teras.getUUID());
@@ -926,6 +926,24 @@ public class Battle {
             data.surviving = Math.max(data.surviving - 1, 0);
             GlobalDataChange.updateGlobalChange(teamChanges, data.portents, data.portents, prevAlive, data.surviving, dead.getTemplateId());
         });
+    }
+
+    /**
+     * Offer teras the chance to buy upgrades on this tick.
+     */
+    private void offerUpgradeShopping() {
+        //for each teras, offer the chance to buy some upgrades.
+        for (ServerTeras teras : players) {
+            UpgradeState upgradeState = teras.getUpgradeState();
+            TerasGlobalData teamData = globalData.get(teras.getTemplateId());
+            PortentState currentPortentState = new PortentState(teamData.portents);
+            Purchase purchase = teras.spendResources(upgradeState, currentPortentState);
+            if (purchase == null || purchase.upgrade() == null) {
+                continue;
+            }
+            //execute the purchase
+            UpgradeUtil.tryApplyPurchase(purchase.upgrade(), teras, teamData, teamChanges);
+        }
     }
 
     /**
