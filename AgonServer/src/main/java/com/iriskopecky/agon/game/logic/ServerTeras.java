@@ -148,6 +148,7 @@ public class ServerTeras {
         this.defaultTicksPerSpellCharge = config.startingTicksPerSpellCharge();
         this.currentTicksPerSpellCharge = defaultTicksPerSpellCharge;
         this.ticksTillNextSpellCharge = currentTicksPerSpellCharge;
+        this.upgradeState = config.upgradeUtilities().startingUpgradeState().clone();
     }
 
     /**
@@ -558,4 +559,6 @@ public class ServerTeras {
     public int getCurrentHellfireRange() {
         return currentHellfireRange;
     }
+
+    public UpgradeState getUpgradeState() {return upgradeState;}
 }

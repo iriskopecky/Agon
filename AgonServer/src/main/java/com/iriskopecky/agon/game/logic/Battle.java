@@ -857,7 +857,7 @@ public class Battle {
                         config.displacementDefaultMoveDist(), config.defaultViewDist(), config.startingPortents(),
                         config.width(), config.height(), config.competitors().size() - 1,
                         config.baseRegen(), config.attackCritMult(), config.defenseCritMult(),
-                        offspring.getX(), offspring.getY(), seededRandom));
+                        offspring.getX(), offspring.getY(), seededRandom, offspring.getUpgradeState()));
                 spawned.add(new BattleReplay.FreshTeras(offspring.getTemplateId(), offspring.getMaxHealth(), offspring.getCurrentHealth(),
                         spawnPos.getX(), spawnPos.getY(), offspring.getUUID(), true, 0, offspring.isVisualRangeBoosted()));
                 TerasGlobalData data = globalData.get(offspring.getTemplateId());
@@ -979,7 +979,7 @@ public class Battle {
                     shortRange, shortRangeDamage, longRangeDamage, powerShotDamage, spellCharges, ticksTillSpellCharge,
                     spellChargesPerTick, maxSpellCharges, hellfireDamage, hellfireRadius, hellfireFalloff, hellfireRange,
                     trapLifetime, trapImmobilizeTime, trapImmobilizeResistance, trapSpawnCount, trapPlaceRange,
-                    displacementRange, displacementMoveDist,  regenAmount, teras.getX(), teras.getY());
+                    displacementRange, displacementMoveDist,  regenAmount, teras.getX(), teras.getY(), teras.getUpgradeState());
             //send the package to the teras
             teras.tickEndState(state);
         }
@@ -1022,7 +1022,7 @@ public class Battle {
                             config.displacementDefaultMoveDist(), config.defaultViewDist(), config.startingPortents(),
                             config.width(), config.height(), config.competitors().size() - 1,
                             config.baseRegen(), config.attackCritMult(), config.defenseCritMult(),
-                            teras.getX(), teras.getY(), seededRandom));
+                            teras.getX(), teras.getY(), seededRandom, teras.getUpgradeState()));
                 } else {
                     //TODO error handling
                 }

@@ -52,6 +52,5 @@ public record GameConfig(
         int startingMaxSpellCharges,
         int startingSpellCharges,
         int startingTicksPerSpellCharge,
-        UpgradeState initialUpgradeState,
-        UpgradeConfig upgradeConfig
+        UpgradeUtil upgradeUtilities
 ) {}

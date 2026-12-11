@@ -1,5 +1,9 @@
 package com.iriskopecky.util;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -10,7 +14,7 @@ import java.util.Set;
  *  the game cares not for your writes, but only what you return in PlayerTeras:spendResources
  *  I mean feel free to try, more power to you... it just won't work.
  */
-public class UpgradeState {
+public class UpgradeState implements Cloneable {
 
     public EnumSet<UpgradeId> purchased; //advised that players treat as read-only
     public final Map<UpgradeId, UpgradeDefinition> allUpgrades; //advised that players treat as read-only
@@ -18,8 +22,10 @@ public class UpgradeState {
     public int maulerSpecializationInvestment; //advised that players treat as read-only
     public int casterSpecializationInvestment; //advised that players treat as read-only
 
-    public UpgradeState(Map<UpgradeId, UpgradeDefinition> allUpgrades) {
+    @JsonCreator
+    public UpgradeState(@JsonProperty("allUpgrades") Map<UpgradeId, UpgradeDefinition> allUpgrades) {
         this.allUpgrades = allUpgrades;
+        this.purchased = EnumSet.noneOf(UpgradeId.class);
     }
 
     /**
@@ -92,6 +98,17 @@ public class UpgradeState {
         return true;
     }
 
+    @Override
+    public UpgradeState clone() {
+        try {
+            UpgradeState clone = (UpgradeState) super.clone();
+            clone.purchased = purchased.clone();
+            return clone;
+        } catch (CloneNotSupportedException e) {
+            return null;
+        }
+    }
+
     /**
      * Helper record to represent the information surrounding any upgrade.
      */
@@ -101,7 +118,11 @@ public class UpgradeState {
             int requiredSpecializationInvestment,
             Specialization specialization,
             Set<UpgradeId> prereqs
-    ) {}
+    ) {
+        public UpgradeDefinition {
+            prereqs = Collections.unmodifiableSet(prereqs); //make it clear that prereqs is immutable at battle starting time.
+        }
+    }
 
     /**
      * An enum of all existing upgrade IDs --- you are guaranteed a definition in allUpgrades for each.

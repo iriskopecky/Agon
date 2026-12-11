@@ -1,4 +1,6 @@
-package com.iriskopecky.util;
+package com.iriskopecky;
+
+import com.iriskopecky.util.*;
 
 /**
  * This class represents the contract of methods that all terata must implement,

@@ -117,11 +117,17 @@ public class RunnerBridge {
                 if (!battle.hasErrored()) {
                     battle.reportError(errorInfo, currentTeras, message);
                 }
+                System.out.println(errorInfo);
                 runnerFailed = true;
                 return null;
             }
             return response;
         } catch (Exception e) {
+            //report the error if it is the first (causing error)
+            if (!battle.hasErrored()) {
+                battle.reportError("Server Error", currentTeras, message);
+            }
+            runnerFailed = true;
             System.out.println(e.getMessage());
             e.printStackTrace();
             return null;
