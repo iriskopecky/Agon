@@ -3,6 +3,7 @@ package com.iriskopecky.agon.game.logic;
 import com.iriskopecky.agon.data.Teras;
 import com.iriskopecky.agon.game.runners.RunnerBridge;
 import com.iriskopecky.util.*;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.HashMap;
@@ -172,7 +173,15 @@ public class ServerTeras {
         Response response = bridge.sendMessage(new Message(uuid, Message.Command.DECIDE_ACTIONS, null), battle);
         if (response == null || response.response() != Response.ResponseType.ACTION_DECISION) return null;
         return mapper.convertValue(response.data(), ActionPair.class);
+    }
 
+    /**
+     * Ask the player teras for their action choices this tick.
+     */
+    public Pair<Integer, Integer> decideMeleeTarget() {
+        Response response = bridge.sendMessage(new Message(uuid, Message.Command.DECIDE_ATTACK_TARGET, null), battle);
+        if (response == null || response.response() != Response.ResponseType.MELEE_ATTACK_POS) return null;
+        return mapper.convertValue(response.data(), new TypeReference<Pair<Integer, Integer>>() {});
     }
 
     /**

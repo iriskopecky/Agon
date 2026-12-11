@@ -11,6 +11,7 @@ public record Message(
         INIT,
         SCAN,
         DECIDE_ACTIONS,
+        DECIDE_ATTACK_TARGET,
         MELEE_ATTACK,
         RANGED_ATTACK,
         DEFEND,

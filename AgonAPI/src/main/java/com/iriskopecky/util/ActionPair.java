@@ -5,11 +5,9 @@ package com.iriskopecky.util;
  * @param primary The teras's primary action.
  * @param secondary The teras's secondary action
  * @param primarySubstitute If primary == REPLACE_WITH_SECONDARY, this is the second secondary action to take. Else, nullable.
- * @param targetX The x coord of where any targetable actions are aimed.
- * @param targetY The y coord of where any targetable actions are aimed.
  */
 public record ActionPair(PrimaryAction primary, SecondaryAction secondary,
-                         SecondaryAction primarySubstitute, int targetX, int targetY) {
+                         SecondaryAction primarySubstitute) {
 
     public enum PrimaryAction {
         MELEE_ATTACK, //if this is selected, targetX and targetY must be within +/- 1 of the teras' current pos

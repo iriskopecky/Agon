@@ -6,6 +6,7 @@ public record Response(String target, ResponseType response, Object data) {
         OK,
         ERROR,
         ACTION_DECISION,
+        MELEE_ATTACK_POS,
         MELEE_ATTACK,
         RANGED_ATTACK,
         MAGIC_ATTACK,

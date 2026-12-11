@@ -82,6 +82,14 @@ public class RunnerMain {
                     }
                     break;
                 }
+                case DECIDE_ATTACK_TARGET: {
+                    if (terasInstances.containsKey(message.target())) {
+                        PlayerTeras teras = terasInstances.get(message.target());
+                        Pair<Integer, Integer> target = teras.getMeleeAttackCoords();
+                        response = new Response(message.target(), Response.ResponseType.MELEE_ATTACK_POS, target);
+                    }
+                    break;
+                }
                 case MELEE_ATTACK: {
                     TerasView defender = mapper.convertValue(message.data(), TerasView.class);
                     if (terasInstances.containsKey(message.target())) {

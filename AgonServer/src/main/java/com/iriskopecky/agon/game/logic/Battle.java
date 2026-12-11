@@ -371,7 +371,13 @@ public class Battle {
             //get the teras involved
             ServerTeras attacker = attackPair.first();
             ActionPair actionInfo = attackPair.second();
-            Position attackPos = board.getGamePos(actionInfo.targetX(), actionInfo.targetY());
+            //get the teras's target
+            Pair<Integer, Integer> requestedTarget = attacker.decideMeleeTarget();
+            //skip them if they gave bad input
+            if (requestedTarget == null || requestedTarget.first() == null || requestedTarget.second() == null) {
+                continue;
+            }
+            Position attackPos = board.getGamePos(requestedTarget.first(), requestedTarget.second());
             //ensure the attacker did not miss
             if (!attackPos.isPositionOccupied()) {
                 continue; //attack missed lol embarrassing they haven't even moved yet, skip it.
