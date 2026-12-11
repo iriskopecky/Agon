@@ -24,7 +24,7 @@ public class ServerTeras {
     private final GameConfig config;
 
     // store game data
-    private final int maxHealth;
+    private final int defaultMaxHealth;
     private int currentHealth;
     private Coord pos;
     //view dist
@@ -33,7 +33,7 @@ public class ServerTeras {
     private int boostedViewDistDuration;
     //health
     private final int baseRegen;
-    private int currentRegen;
+    private int defaultRegen;
     //melee logic
     private final int baseMeleeRange;
     private int currentMeleeRange;
@@ -80,15 +80,15 @@ public class ServerTeras {
         bridge.sendMessage(new Message(uuid, Message.Command.MAKE, null), battle);
 
         //prep defaults
-        this.maxHealth = config.startingHealth();
-        this.currentHealth = maxHealth;
+        this.defaultMaxHealth = config.startingHealth();
+        this.currentHealth = defaultMaxHealth;
         this.pos = startingPos;
         this.baseViewDist = config.defaultViewDist();
         this.currentViewDist = baseViewDist;
         this.baseMeleeRange = config.defaultMeleeRange();
         this.currentMeleeRange = baseMeleeRange;
         this.baseRegen = config.baseRegen();
-        this.currentRegen = baseRegen;
+        this.defaultRegen = baseRegen;
         this.templateId = templateTeras.getId();
         this.baseMeleeDamage = config.baseMeleeDamage();
         this.currentMeleeDamage = baseMeleeDamage;
@@ -249,7 +249,7 @@ public class ServerTeras {
      */
     public void processRegen() {
         int prevHealth = currentHealth;
-        currentHealth = Math.min(currentHealth + currentRegen, maxHealth);
+        currentHealth = Math.min(currentHealth + getCurrentRegen(), getMaxHealth());
     }
 
     /**
@@ -257,8 +257,6 @@ public class ServerTeras {
      */
     public void boostScanRange() {
         boostedViewDistDuration += config.expandedSightRangeTicks();
-        //repeated boosts only extend duration, not dist even further.
-        currentViewDist = baseViewDist + config.expandedSightRangeBoost();
     }
 
     /**
@@ -286,10 +284,6 @@ public class ServerTeras {
     public void tickDownViewDist() {
         if (boostedViewDistDuration > 0) {
             boostedViewDistDuration--;
-        }
-
-        if (boostedViewDistDuration == 0) {
-            currentViewDist = baseViewDist;
         }
     }
 
@@ -429,31 +423,131 @@ public class ServerTeras {
         this.currentHealth = currentHealth;
     }
 
+    /**
+     * Calculate view dist with respect to upgrades.
+     */
     public int getCurrentViewDist() {
-        return currentViewDist;
-    }
+        int viewDist = baseViewDist;
 
-    public void setCurrentViewDist(int currentViewDist) {
-        this.currentViewDist = currentViewDist;
+        //minor view dist boost
+        if (has(UpgradeId.MINOR_VIEW_EXPANSION_3)) {
+            viewDist += upgradeConfig().general().minorViewExpansion3ViewRadiusBonus();
+        } else if (has(UpgradeId.MINOR_VIEW_EXPANSION_2)) {
+            viewDist += upgradeConfig().general().minorViewExpansion2ViewRadiusBonus();
+        } else if (has(UpgradeId.MINOR_VIEW_EXPANSION_1)) {
+            viewDist += upgradeConfig().general().minorViewExpansion1ViewRadiusBonus();
+        }
+
+        //stalker view boost
+        if (has(UpgradeId.SNIPERS_EYE_3)) {
+            viewDist += upgradeConfig().stalker().snipersEye3PassiveViewBonus();
+        } else if (has(UpgradeId.SNIPERS_EYE_2)) {
+            viewDist += upgradeConfig().stalker().snipersEye2PassiveViewBonus();
+        } else if (has(UpgradeId.SNIPERS_EYE_1)) {
+            viewDist += upgradeConfig().stalker().snipersEye1PassiveViewBonus();
+        }
+
+        //boosted view
+        if (isVisualRangeBoosted()) {
+            int viewBoost = config.expandedSightRangeBoost();
+
+            //boosted view minor boost
+            if (has(UpgradeId.MINOR_VIEW_ENHANCED_BOOST_3)) {
+                viewBoost += upgradeConfig().general().minorViewEnhancedBoost3BoostedViewRadiusBonus();
+            } else if (has(UpgradeId.MINOR_VIEW_ENHANCED_BOOST_2)) {
+                viewBoost += upgradeConfig().general().minorViewEnhancedBoost2BoostedViewRadiusBonus();
+            } else if (has(UpgradeId.MINOR_VIEW_ENHANCED_BOOST_1)) {
+                viewBoost += upgradeConfig().general().minorViewEnhancedBoost1BoostedViewRadiusBonus();
+            }
+
+            //boosted view stalker
+            if (has(UpgradeId.ZOOMED_SCOPE_3)) {
+                viewBoost += upgradeConfig().stalker().zoomedScope3BoostViewBonus();
+            } else if (has(UpgradeId.ZOOMED_SCOPE_2)) {
+                viewBoost += upgradeConfig().stalker().zoomedScope2BoostViewBonus();
+            } else if (has(UpgradeId.ZOOMED_SCOPE_1)) {
+                viewBoost += upgradeConfig().stalker().zoomedScope1BoostViewBonus();
+            }
+
+            viewDist += viewBoost;
+        }
+
+        return viewDist;
     }
 
     public int getCurrentMeleeRange() {
-        return currentMeleeRange;
-    }
-
-    public void setCurrentMeleeRange(int currentMeleeRange) {
-        this.currentMeleeRange = currentMeleeRange;
+        return baseMeleeRange;
     }
 
     public long getTemplateId() {return templateId;}
 
     public int getCurrentMeleeDamage() {
-        return currentMeleeDamage;
+        int damage = baseMeleeDamage;
+
+        if (has(UpgradeId.MELEE_DAMAGE_3)) {
+            damage += upgradeConfig().mauler().meleeDamage3DamageBonus();
+        } else if (has(UpgradeId.MELEE_DAMAGE_2)) {
+            damage += upgradeConfig().mauler().meleeDamage2DamageBonus();
+        } else if (has(UpgradeId.MELEE_DAMAGE_1)) {
+            damage += upgradeConfig().mauler().meleeDamage1DamageBonus();
+        }
+
+        return damage;
     }
 
-    public int getMaxHealth() {return maxHealth;}
+    /**
+     * Calculate max health with respect to upgrades.
+     */
+    public int getMaxHealth() {
+        int maxHealth = defaultMaxHealth;
 
-    public int getCurrentRegen() {return currentRegen;}
+        //handle minor health boost
+        if (has(UpgradeId.MINOR_HEALTH_BOOST_3)) {
+            maxHealth += upgradeConfig().general().minorHealthBoost3BonusHealth();
+        } else if (has(UpgradeId.MINOR_HEALTH_BOOST_2)) {
+            maxHealth += upgradeConfig().general().minorHealthBoost2BonusHealth();
+        } else if (has(UpgradeId.MINOR_HEALTH_BOOST_1)) {
+            maxHealth += upgradeConfig().general().minorHealthBoost1BonusHealth();
+        }
+
+        //handle mauler health boost
+        if (has(UpgradeId.ENDLESS_RESOLVE_3)) {
+            maxHealth += upgradeConfig().mauler().endlessResolve3BonusHealth();
+        } else if (has(UpgradeId.ENDLESS_RESOLVE_2)) {
+            maxHealth += upgradeConfig().mauler().endlessResolve2BonusHealth();
+        } else if (has(UpgradeId.ENDLESS_RESOLVE_1)) {
+            maxHealth += upgradeConfig().mauler().endlessResolve1BonusHealth();
+        }
+
+        return maxHealth;
+    }
+
+    /**
+     * Calculate health regen with respect to upgrades.
+     */
+    public int getCurrentRegen() {
+        int regen = defaultRegen;
+
+        //handle minor regen
+        if (has(UpgradeId.MINOR_REGEN_SPEED_3)) {
+            regen += upgradeConfig().general().minorRegenSpeed3BonusRegen();
+        } else if (has(UpgradeId.MINOR_REGEN_SPEED_2)) {
+            regen += upgradeConfig().general().minorRegenSpeed2BonusRegen();
+        } else if (has(UpgradeId.MINOR_REGEN_SPEED_1)) {
+            regen += upgradeConfig().general().minorRegenSpeed1BonusRegen();
+        }
+
+        //handle mauler regen
+        if (has(UpgradeId.EVERFLOWING_STRENGTH_3)) {
+            regen += upgradeConfig().mauler().everflowingStrength3BonusRegen();
+        } else if (has(UpgradeId.EVERFLOWING_STRENGTH_2)) {
+            regen += upgradeConfig().mauler().everflowingStrength2BonusRegen();
+        } else if (has(UpgradeId.EVERFLOWING_STRENGTH_1)) {
+            regen += upgradeConfig().mauler().everflowingStrength1BonusRegen();
+        }
+
+        return regen;
+    }
 
     public String getUUID() {
         return uuid;
@@ -467,37 +561,145 @@ public class ServerTeras {
         return teras;
     }
 
+    /**
+     * Calculate short range damage with respect to upgrades.
+     */
     public int getCurrentShortRangeDamage() {
-        return defaultShortRangeDamage;
+        int damage = defaultShortRangeDamage;
+
+        if (has(UpgradeId.SHORT_SHOT_DAMAGE_3)) {
+            damage += upgradeConfig().stalker().shortShotDamage3DamageBonus();
+        } else if (has(UpgradeId.SHORT_SHOT_DAMAGE_2)) {
+            damage += upgradeConfig().stalker().shortShotDamage2DamageBonus();
+        } else if (has(UpgradeId.SHORT_SHOT_DAMAGE_1)) {
+            damage += upgradeConfig().stalker().shortShotDamage1DamageBonus();
+        }
+
+        return damage;
     }
 
+    /**
+     * Calculate short range attack range with respect to upgrades.
+     */
     public int getCurrentShortRangeAttackDistance() {
-        return defaultShortRangeAttackDistance;
+        int range = defaultShortRangeAttackDistance;
+
+        if (has(UpgradeId.SHORT_SHOT_RANGE_3)) {
+            range += upgradeConfig().stalker().shortShotRange3RangeBonus();
+        } else if (has(UpgradeId.SHORT_SHOT_RANGE_2)) {
+            range += upgradeConfig().stalker().shortShotRange2RangeBonus();
+        } else if (has(UpgradeId.SHORT_SHOT_RANGE_1)) {
+            range += upgradeConfig().stalker().shortShotRange1RangeBonus();
+        }
+
+        return range;
     }
 
+    /**
+     * Calculate long range damage with respect to upgrades.
+     */
     public int getCurrentMediumRangeDamage() {
-        return defaultMediumRangeDamage;
+        int damage = defaultMediumRangeDamage;
+
+        if (has(UpgradeId.LONG_SHOT_DAMAGE_3)) {
+            damage += upgradeConfig().stalker().longShotDamage3DamageBonus();
+        } else if (has(UpgradeId.LONG_SHOT_DAMAGE_2)) {
+            damage += upgradeConfig().stalker().longShotDamage2DamageBonus();
+        } else if (has(UpgradeId.LONG_SHOT_DAMAGE_1)) {
+            damage += upgradeConfig().stalker().longShotDamage1DamageBonus();
+        }
+
+        return damage;
     }
 
+    /**
+     * Calculate power shot damage with respect to upgrades.
+     */
     public int getCurrentPowerShotDamage() {
-        return defaultPowerShotDamage;
+        int damage = defaultPowerShotDamage;
+
+        if (has(UpgradeId.POWER_SHOT_DAMAGE_3)) {
+            damage += upgradeConfig().stalker().powerShotDamage3DamageBonus();
+        } else if (has(UpgradeId.POWER_SHOT_DAMAGE_2)) {
+            damage += upgradeConfig().stalker().powerShotDamage2DamageBonus();
+        } else if (has(UpgradeId.POWER_SHOT_DAMAGE_1)) {
+            damage += upgradeConfig().stalker().powerShotDamage1DamageBonus();
+        }
+
+        return damage;
     }
 
+    /**
+     * Calculate hellfire damage with respect to upgrades.
+     */
     public int getCurrentHellfireDamage() {
-        return defaultHellfireDamage;
+        int damage = defaultHellfireDamage;
+
+        if (has(UpgradeId.HELLFIRE_DAMAGE_3)) {
+            damage += upgradeConfig().caster().hellfireDamage3DamageBonus();
+        } else if (has(UpgradeId.HELLFIRE_DAMAGE_2)) {
+            damage += upgradeConfig().caster().hellfireDamage2DamageBonus();
+        } else if (has(UpgradeId.HELLFIRE_DAMAGE_1)) {
+            damage += upgradeConfig().caster().hellfireDamage1DamageBonus();
+        }
+
+        return damage;
     }
+
+    /**
+     * Calculate hellfire aoe with respect to upgrades.
+     */
     public int getCurrentHellfireRadius() {
-        return defaultHellfireRadius;
+        int radius = defaultHellfireRadius;
+
+        if (has(UpgradeId.HELLFIRE_AOE_3)) {
+            radius += upgradeConfig().caster().hellfireAoe3RadiusBonus();
+        } else if (has(UpgradeId.HELLFIRE_AOE_2)) {
+            radius += upgradeConfig().caster().hellfireAoe2RadiusBonus();
+        } else if (has(UpgradeId.HELLFIRE_AOE_1)) {
+            radius += upgradeConfig().caster().hellfireAoe1RadiusBonus();
+        }
+
+        return radius;
     }
 
+    /**
+     * Calculate trap lifetime with respect to upgrades.
+     */
     public int getCurrentTrapLifetime() {
-        return defaultTrapLifetime;
+        int life = defaultTrapLifetime;
+
+        if (has(UpgradeId.TRAP_LIFETIME_3)) {
+            life += upgradeConfig().caster().trapLifetime3ExtraLifetimeTicks();
+        } else if (has(UpgradeId.TRAP_LIFETIME_2)) {
+            life += upgradeConfig().caster().trapLifetime2ExtraLifetimeTicks();
+        } else if (has(UpgradeId.TRAP_LIFETIME_1)) {
+            life += upgradeConfig().caster().trapLifetime1ExtraLifetimeTicks();
+        }
+
+        return life;
     }
 
+    /**
+     * Calculate trap immobilize potency with respect to upgrades.
+     */
     public int getCurrentTrapImmobilizeTime() {
-        return defaultTrapImmobilizeTime;
+        int trapTime = defaultTrapImmobilizeTime;
+
+        if (has(UpgradeId.TRAP_IMMOBILIZE_POTENCY_3)) {
+            trapTime += upgradeConfig().caster().trapImmobilizePotency3ExtraImmobilizeTicks();
+        } else if (has(UpgradeId.TRAP_IMMOBILIZE_POTENCY_2)) {
+            trapTime += upgradeConfig().caster().trapImmobilizePotency2ExtraImmobilizeTicks();
+        } else if (has(UpgradeId.TRAP_IMMOBILIZE_POTENCY_1)) {
+            trapTime += upgradeConfig().caster().trapImmobilizePotency1ExtraImmobilizeTicks();
+        }
+
+        return trapTime;
     }
 
+    /**
+     * Calculate trap immobilize resistance with respect to upgrades.
+     */
     public int getCurrentTrapImmobilizeResistance() {
         if (has(UpgradeId.IMMOBILIZATION_RESISTANCE_3)) {
             return upgradeConfig().general().immobilizationResistance3TicksReduced();
@@ -511,27 +713,73 @@ public class ServerTeras {
     }
 
     public int getCurrentTrapSpawnCount() {
-        return defaultTrapSpawnCount;
+        int trapSpawnCount = defaultTrapSpawnCount;
+
+        if (has(UpgradeId.TRAP_COUNT_3)) {
+            trapSpawnCount += upgradeConfig().caster().trapCount3ExtraTraps();
+        } else if (has(UpgradeId.TRAP_COUNT_2)) {
+            trapSpawnCount += upgradeConfig().caster().trapCount2ExtraTraps();
+        } else if (has(UpgradeId.TRAP_COUNT_1)) {
+            trapSpawnCount += upgradeConfig().caster().trapCount1ExtraTraps();
+        }
+
+        return trapSpawnCount;
     }
 
     public int getCurrentHellfireDamageFalloff() {
-        return defaultHellfireDamageFalloff;
+        int damageFalloff = defaultHellfireDamageFalloff;
+
+        if (has(UpgradeId.HELLFIRE_DAMAGE_FALLOFF_3)) {
+            damageFalloff -= upgradeConfig().caster().hellfireDamageFalloff3DamageBonus();
+        } else if (has(UpgradeId.HELLFIRE_DAMAGE_FALLOFF_2)) {
+            damageFalloff -= upgradeConfig().caster().hellfireDamageFalloff2DamageBonus();
+        } else if (has(UpgradeId.HELLFIRE_DAMAGE_FALLOFF_1)) {
+            damageFalloff -= upgradeConfig().caster().hellfireDamageFalloff1DamageBonus();
+        }
+
+        return Math.max(damageFalloff, 0);
     }
 
     public int getCurrentDisplacementRange() {
-        return defaultDisplacementRange;
+        int displacementRange = defaultDisplacementRange;
+
+        if (has(UpgradeId.DISPLACEMENT_RANGE_3)) {
+            displacementRange += upgradeConfig().caster().displacementRange3RangeBonus();
+        } else if (has(UpgradeId.DISPLACEMENT_RANGE_2)) {
+            displacementRange += upgradeConfig().caster().displacementRange2RangeBonus();
+        } else if (has(UpgradeId.DISPLACEMENT_RANGE_1)) {
+            displacementRange += upgradeConfig().caster().displacementRange1RangeBonus();
+        }
+
+        return displacementRange;
     }
 
     public int getCurrentDisplacementMoveDist() {
-        return defaultDisplacementMoveDist;
+        int displacementMoveDist = defaultDisplacementMoveDist;
+
+        if (has(UpgradeId.DISPLACEMENT_MOVE_DIST_3)) {
+            displacementMoveDist += upgradeConfig().caster().displacementMoveDist3MoveDistanceBonus();
+        } else if (has(UpgradeId.DISPLACEMENT_MOVE_DIST_2)) {
+            displacementMoveDist += upgradeConfig().caster().displacementMoveDist2MoveDistanceBonus();
+        } else if (has(UpgradeId.DISPLACEMENT_MOVE_DIST_1)) {
+            displacementMoveDist += upgradeConfig().caster().displacementMoveDist1MoveDistanceBonus();
+        }
+
+        return displacementMoveDist;
     }
 
     public int getCurrentTrapPlaceRange() {
-        return defaultTrapPlaceRange;
-    }
+        int trapRange = defaultTrapPlaceRange;
 
-    public int getCurrentSpellCharges() {
-        return currentSpellCharges;
+        if (has(UpgradeId.TRAP_PLACE_RANGE_3)) {
+            trapRange += upgradeConfig().caster().trapPlaceRange3RangeBonus();
+        } else if (has(UpgradeId.TRAP_PLACE_RANGE_2)) {
+            trapRange += upgradeConfig().caster().trapPlaceRange2RangeBonus();
+        } else if (has(UpgradeId.TRAP_PLACE_RANGE_1)) {
+            trapRange += upgradeConfig().caster().trapPlaceRange1RangeBonus();
+        }
+
+        return trapRange;
     }
 
     public int getTicksTillSpellCharge() {
@@ -539,15 +787,49 @@ public class ServerTeras {
     }
 
     public int getCurrentMaxSpellCharges() {
-        return defaultMaxSpellCharges;
+        int maxCharges = defaultMaxSpellCharges;
+
+        if (has(UpgradeId.MAX_SPELL_CHARGES_3)) {
+            maxCharges += upgradeConfig().caster().maxSpellCharges3MaxChargesBonus();
+        } else if (has(UpgradeId.MAX_SPELL_CHARGES_2)) {
+            maxCharges += upgradeConfig().caster().maxSpellCharges2MaxChargesBonus();
+        } else if (has(UpgradeId.MAX_SPELL_CHARGES_1)) {
+            maxCharges += upgradeConfig().caster().maxSpellCharges1MaxChargesBonus();
+        }
+
+        return maxCharges;
     }
 
     public int getCurrentTicksPerSpellCharge() {
-        return defaultTicksPerSpellCharge;
+        int ticksTillSpellCharge = defaultTicksPerSpellCharge;
+
+        if (has(UpgradeId.TICKS_PER_SPELL_CHARGE_3)) {
+            ticksTillSpellCharge -= upgradeConfig().caster().ticksPerSpellCharge3RechargeTicksReduced();
+        } else if (has(UpgradeId.TICKS_PER_SPELL_CHARGE_2)) {
+            ticksTillSpellCharge -= upgradeConfig().caster().ticksPerSpellCharge2RechargeTicksReduced();
+        } else if (has(UpgradeId.TICKS_PER_SPELL_CHARGE_1)) {
+            ticksTillSpellCharge -= upgradeConfig().caster().ticksPerSpellCharge1RechargeTicksReduced();
+        }
+
+        return ticksTillSpellCharge;
     }
 
     public int getCurrentHellfireRange() {
-        return defaultHellfireRange;
+        int range = defaultHellfireRange;
+
+        if (has(UpgradeId.HELLFIRE_RANGE_3)) {
+            range += upgradeConfig().caster().hellfireRange3RangeBonus();
+        } else if (has(UpgradeId.HELLFIRE_RANGE_2)) {
+            range += upgradeConfig().caster().hellfireRange2RangeBonus();
+        } else if (has(UpgradeId.HELLFIRE_RANGE_1)) {
+            range += upgradeConfig().caster().hellfireRange1RangeBonus();
+        }
+
+        return range;
+    }
+
+    public int getCurrentSpellCharges() {
+        return currentSpellCharges;
     }
 
     public UpgradeState getUpgradeState() {return upgradeState;}
