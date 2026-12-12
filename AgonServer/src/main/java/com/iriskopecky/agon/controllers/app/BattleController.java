@@ -14,15 +14,20 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 
 @Controller
 public class BattleController {
 
     private AccountRepository accountRepository;
     private BattleService battleService;
-    public BattleController(AccountRepository accountRepository, BattleService battleService) {
+    private ExecutorService executor;
+    public BattleController(AccountRepository accountRepository, BattleService battleService, ExecutorService battleExecutor) {
         this.accountRepository = accountRepository;
         this.battleService = battleService;
+        this.executor = battleExecutor;
     }
 
     @GetMapping("battle/{id}")
@@ -58,9 +63,25 @@ public class BattleController {
         //todo consider if we want a verification step such that only the account who started the battle can run it.
 
         //run battle
-        battleService.runBattle(id);
+        Future<?> future = executor.submit(() -> {
+                battleService.runBattle(id);
+        });
+
+        //wait on it to finish executing
+        try {
+            future.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Battle interrupted", e);
+        } catch (ExecutionException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Battle execution failed", e);
+        }
+
+        //get the replay
         BattleReplay replay = battleService.getReplay(id);
-        battleService.endBattle(id); //TODO assess, important for ensuring the java instances are closed
+        if (replay == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Battle did not generate a replay");
+        }
         return replay;
     }
 }
